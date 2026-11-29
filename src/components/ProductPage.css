@@ -1,0 +1,411 @@
+.product-page {
+  --product-ink: var(--text-h);
+  --product-muted: var(--color-muted);
+  --product-green: var(--color-mint);
+  --product-line: var(--color-line);
+  --product-tint: var(--accent-bg);
+  background: var(--color-canvas);
+  color: var(--product-ink);
+  padding-block: 1rem 3rem;
+}
+
+.product-page-inner {
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: clamp(0.875rem, 3vw, 2.5rem);
+}
+
+.product-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.75rem;
+  color: var(--product-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.product-breadcrumb a:last-child,
+.product-text-link {
+  color: var(--product-green);
+}
+
+.product-page .product-title {
+  font-size: clamp(1.375rem, 4.5vw, 1.875rem);
+  line-height: 1.17;
+  letter-spacing: -0.035em;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.product-page .product-section-title {
+  font-size: clamp(1.1875rem, 2vw, 1.5rem);
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.product-secondary-text {
+  color: var(--product-muted);
+}
+
+.product-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "summary summary"
+    "photo purchase"
+    "delivery delivery"
+    "benefits benefits";
+  gap: 0.875rem 0.75rem;
+  align-items: start;
+}
+
+.product-summary {
+  grid-area: summary;
+}
+
+.product-photo {
+  grid-area: photo;
+  min-width: 0;
+}
+
+.product-photo-frame {
+  aspect-ratio: 1;
+  border: 1px solid var(--product-line);
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.product-photo-zoom {
+  position: absolute;
+  right: 0.375rem;
+  bottom: 0.375rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--product-line);
+  border-radius: 50%;
+  color: var(--product-green);
+  background: var(--color-panel);
+  box-shadow: 0 2px 7px #0003;
+}
+
+.product-photo-zoom:hover {
+  border-color: var(--product-green);
+}
+
+.product-purchase {
+  grid-area: purchase;
+  align-self: center;
+  min-width: 0;
+  display: grid;
+  gap: 0.625rem;
+}
+
+.product-price-info {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.product-pack-size,
+.product-discount {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 0.1875rem 0.5rem;
+  border-radius: 0.375rem;
+  color: var(--product-green);
+  background: var(--product-tint);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.product-price-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.5rem;
+  row-gap: 0.125rem;
+}
+
+.product-price {
+  color: var(--product-ink);
+  font-size: clamp(1.375rem, 4.5vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+}
+
+.product-price-line del,
+.product-tax-note {
+  color: var(--product-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.product-purchase-action {
+  min-width: 0;
+}
+
+.product-add-button,
+.product-quantity-control,
+.product-sold-out {
+  min-height: 2.875rem;
+  width: 100%;
+  border-radius: 0.625rem;
+  font-weight: 750;
+  font-size: 0.875rem;
+}
+
+.product-add-button {
+  padding-inline: 0.5rem;
+  color: var(--color-canvas);
+  background: var(--color-brand);
+  transition: background-color 160ms ease;
+}
+
+.product-add-button:hover:not(:disabled) {
+  background: var(--color-brand-hover);
+}
+
+.product-add-button:disabled {
+  opacity: 0.7;
+}
+
+.product-quantity-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--product-green);
+  background: var(--product-tint);
+  border: 1px solid var(--accent-border);
+}
+
+.product-quantity-button {
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border-radius: 0.5rem;
+}
+
+.product-quantity-button:hover:not(:disabled) {
+  background: var(--accent-bg);
+}
+
+.product-quantity-button:disabled {
+  opacity: 0.45;
+}
+
+.product-sold-out {
+  display: grid;
+  place-items: center;
+  padding-inline: 0.5rem;
+  text-align: center;
+  color: var(--product-muted);
+  background: var(--color-panel-2);
+  border: 1px solid var(--product-line);
+}
+
+.product-delivery {
+  grid-area: delivery;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 0.875rem;
+  border: 1px solid var(--product-line);
+  background: var(--color-panel);
+  padding: 0.75rem 0.875rem;
+  text-align: left;
+  line-height: 1.5;
+}
+
+.product-delivery:hover {
+  border-color: var(--accent-border);
+}
+
+.product-delivery-icon {
+  flex-shrink: 0;
+  color: var(--product-green);
+}
+
+.product-benefits,
+.product-information,
+.product-review-card,
+.product-recommendation {
+  border: 1px solid var(--product-line);
+  background: var(--color-panel);
+}
+
+.product-benefits {
+  grid-area: benefits;
+  border-radius: 0.875rem;
+  padding: 1rem;
+}
+
+.product-benefits-list {
+  display: grid;
+  margin-top: 0.875rem;
+  gap: 0.75rem;
+}
+
+.product-benefit {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+}
+
+.product-benefit-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  color: var(--product-green);
+  background: var(--product-tint);
+}
+
+.product-benefit-title {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 750;
+}
+
+.product-benefit p {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.product-lower-section {
+  margin-top: clamp(1.75rem, 4vw, 3.25rem);
+}
+
+.product-information {
+  border-radius: 0.875rem;
+  padding: clamp(1rem, 3vw, 1.75rem);
+}
+
+.product-page .product-details {
+  max-width: 72ch;
+  margin-top: 0.625rem;
+  color: var(--product-muted);
+  line-height: 1.7;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.product-page .product-details h2,
+.product-page .product-details h3,
+.product-page .product-details h4 {
+  margin: 0;
+  color: var(--product-ink);
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.product-page .product-details :where(p) + :where(p),
+.product-page .product-details :where(div, ul, ol, table) + :where(div, ul, ol, table, p, h2, h3, h4) {
+  margin-top: 0.75rem;
+}
+
+.product-page .product-details ul,
+.product-page .product-details ol {
+  margin-inline-start: 1.25rem;
+  list-style: revert;
+}
+
+.product-page .product-details a {
+  color: var(--product-green);
+  text-decoration: underline;
+}
+
+.product-page .product-details table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.product-page .product-info-label {
+  color: var(--product-ink);
+  font-weight: 700;
+}
+
+.product-facts {
+  display: flex;
+  gap: 1.25rem;
+  margin-top: 1rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--product-line);
+  font-size: 0.875rem;
+}
+
+.product-rating-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.1875rem 0.5rem;
+  border-radius: 0.375rem;
+  background: var(--color-panel-2);
+  color: var(--color-amber-300);
+  font-weight: 700;
+}
+
+@media (min-width: 48rem) {
+  .product-page {
+    padding-block-start: 1.75rem;
+  }
+
+  .product-hero {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      "photo summary"
+      "photo purchase"
+      "photo delivery"
+      "photo benefits";
+    gap: 1rem clamp(1.5rem, 4.2vw, 4rem);
+  }
+
+  .product-breadcrumb {
+    margin-bottom: 1.25rem;
+  }
+
+  .product-page .product-title {
+    font-size: clamp(1.875rem, 3.3vw, 2.625rem);
+  }
+
+  .product-photo-frame {
+    aspect-ratio: 1.08;
+    border-radius: 1.125rem;
+  }
+
+  .product-photo-zoom {
+    right: 0.75rem;
+    bottom: 0.75rem;
+  }
+
+  .product-price {
+    font-size: 2rem;
+  }
+
+  .product-benefits {
+    padding: 1.125rem 1.25rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .product-purchase {
+    grid-template-columns: minmax(0, 1fr) minmax(9.5rem, 11rem);
+    align-items: end;
+    padding-block: 0.25rem;
+  }
+}

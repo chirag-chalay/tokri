@@ -28,6 +28,7 @@ export default function Header({ onLoginClick, className = '' }) {
   const activeLoggedIn = ready && isLoggedIn
   const activeCount = ready ? totalCount : 0
   const showMobileBack = location.pathname !== '/'
+  const showMobileProductCart = activeCount > 0 && location.pathname.startsWith('/product/')
 
   const handleProfileClick = () => {
     if (isLoggedIn) {
@@ -113,15 +114,27 @@ export default function Header({ onLoginClick, className = '' }) {
             {/* Zone 2 (Center): Delivery Address Block */}
             <DeliveryAddressBar className="min-w-0" />
 
-            {/* Zone 3 (Right): Profile / Account Button */}
-            <button
-              type="button"
-              onClick={handleProfileClick}
-              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-panel-2/50 text-white transition hover:border-brand/40 hover:bg-panel-2"
-              aria-label={activeLoggedIn ? 'Open profile' : 'Log in'}
-            >
-              <UserRound size={20} />
-            </button>
+            <div className="flex items-center gap-1.5">
+              {showMobileProductCart && (
+                <button
+                  type="button"
+                  onClick={openDrawer}
+                  className="relative inline-flex size-10 items-center justify-center rounded-full border border-line bg-panel-2/50 text-white"
+                  aria-label={`View shopping cart (${activeCount} ${activeCount === 1 ? 'item' : 'items'})`}
+                >
+                  <ShoppingBagIcon size={18} aria-hidden="true" />
+                  <span aria-hidden="true" className="absolute -right-1 -top-1 min-w-4 rounded-full bg-brand px-0.5 text-center text-[10px] font-bold leading-4 text-canvas">{activeCount}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleProfileClick}
+                className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-panel-2/50 text-white transition hover:border-brand/40 hover:bg-panel-2"
+                aria-label={activeLoggedIn ? 'Open profile' : 'Log in'}
+              >
+                <UserRound size={20} />
+              </button>
+            </div>
           </div>
 
           {/* Search Row */}

@@ -33,8 +33,9 @@ function Chrome({ children, ready }) {
   const isCheckout = pathname === '/checkout'
   const isOrder = pathname.startsWith('/order/')
   const isShop = pathname === '/shop'
+  const isProduct = pathname.startsWith('/product/')
   const hideChrome = pathname === '/login' || pathname === '/profile' || isOrder
-  const sticky = ready && totalCount > 0 && !hideChrome && !isCart && !isCheckout
+  const sticky = ready && totalCount > 0 && !hideChrome && !isCart && !isCheckout && !isProduct
   const footerVisibility = isCart ? 'hidden lg:block' : isShop ? 'hidden md:block' : ''
   return (
     <div className={sticky ? 'pb-24 lg:pb-0' : ''}>

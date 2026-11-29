@@ -33,7 +33,7 @@ const ReviewEdit = (props) => {
   const apiBaseUrl = withoutTrailingSlash(custom.apiBaseUrl || '/api/v1')
   const appUrl = custom.appUrl || window.location.origin
   const errors = useMemo(() => record?.errors || {}, [record?.errors])
-  const rating = Math.min(5, Math.max(1, Number(params.rating) || 5))
+  const rating = Number(params.rating) || ''
   const isApproved =
     isNew && (params.isApproved === undefined || params.isApproved === '')
       ? true
@@ -43,7 +43,6 @@ const ReviewEdit = (props) => {
     if (isNew && (params.isApproved === undefined || params.isApproved === '')) {
       handleChange('isApproved', true)
     }
-    if (isNew && !params.rating) handleChange('rating', 5)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isNew])
 
@@ -112,9 +111,9 @@ const ReviewEdit = (props) => {
   return (
     <Box as="form" onSubmit={submit} className="tokri-coupon-form">
       <Box className="tokri-coupon-hero">
-        <H3 color="white">{isNew ? 'Add homepage review' : params.title || 'Review'}</H3>
+        <H3 color="white">{isNew ? 'Add customer review' : params.title || 'Review'}</H3>
         <Text color="white">
-          Approved reviews appear on the website homepage. Hidden reviews stay in CMS only.
+          Approve a review to show it on the website. Enter a product slug to include it on that product page.
         </Text>
       </Box>
 
@@ -127,31 +126,47 @@ const ReviewEdit = (props) => {
             onLabel="Approved"
             offLabel="Hidden"
             title={isApproved ? 'Approved' : 'Hidden'}
-            hint={isApproved ? 'Visible on the homepage' : 'Hidden until you approve it'}
+            hint={isApproved ? 'Visible on the website' : 'Hidden until you approve it'}
             onChange={(next) => setField('isApproved', next)}
           />
         </section>
 
         <section className="tokri-coupon-card">
           <h4>Rating</h4>
-          <p>Shown as stars on the homepage review card.</p>
+          <p>Shown on the review card and included in the linked product’s rating.</p>
           <label className="tokri-coupon-label">
             Stars
             <LocalSelect
               value={rating}
-              options={[5, 4, 3, 2, 1].map((value) => ({
+              options={[{ value: '', label: 'Select a rating' }, ...[5, 4, 3, 2, 1].map((value) => ({
                 value,
                 label: `${value} star${value === 1 ? '' : 's'}`,
-              }))}
-              onChange={(next) => setField('rating', Number(next))}
+              }))]}
+              onChange={(next) => setField('rating', next)}
             />
+            <FieldError error={errors.rating} />
           </label>
         </section>
       </Box>
 
       <section className="tokri-coupon-card">
+        <h4>Linked product</h4>
+        <p>For a product review, copy the last part of the product’s website URL after /product/. Leave this blank for a store review.</p>
+        <label className="tokri-coupon-label">
+          Product slug
+          <input
+            className="tokri-coupon-input"
+            maxLength={191}
+            value={params.productSlug || ''}
+            onChange={(event) => setField('productSlug', event.target.value)}
+          />
+          <FieldError error={errors.productSlug} />
+        </label>
+      </section>
+
+      <section className="tokri-coupon-card">
         <h4>Review text</h4>
-        <p>Keep it short. This is what customers read on the homepage.</p>
+        <p>Use the customer’s own words.</p>
         <div className="tokri-coupon-two">
           <label className="tokri-coupon-label">
             Title

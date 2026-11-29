@@ -39,12 +39,14 @@ export default function CartControl({
   }
 
   if (variant === 'block') {
+    const stock = Number.isInteger(product.stock) ? product.stock : Infinity
     if (quantity <= 0) {
       return (
         <button
           type="button"
           onClick={handleAdd}
-          className="w-full rounded-3xl bg-brand px-6 py-4 text-sm font-semibold text-black transition hover:bg-brand-hover cursor-pointer"
+          disabled={stock <= 0}
+          className="product-add-button"
         >
           Add to cart
         </button>
@@ -53,24 +55,25 @@ export default function CartControl({
 
     return (
       <div
-        className="flex w-full items-center justify-between rounded-3xl bg-brand px-3 py-2 text-black"
+        className="product-quantity-control"
         onClick={stop}
         onPointerDown={stop}
       >
         <button
           type="button"
           onClick={handleDecrease}
-          className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-brand-hover cursor-pointer text-black"
+          className="product-quantity-button"
           aria-label="Decrease quantity"
         >
           <Minus size={18} />
         </button>
-        <span className="text-base font-semibold text-black">{quantity}</span>
+        <span aria-live="polite" aria-label={`${quantity} in cart`} className="text-sm font-bold tabular-nums">{quantity}</span>
         <button
           type="button"
           onClick={handleIncrease}
-          className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-brand-hover cursor-pointer text-black"
+          className="product-quantity-button"
           aria-label="Increase quantity"
+          disabled={quantity >= stock}
         >
           <Plus size={18} />
         </button>

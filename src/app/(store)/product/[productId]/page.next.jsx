@@ -16,8 +16,11 @@ export default async function ProductPage({ params }) {
   const item = await getProduct(productId)
   if (!item) notFound()
   const categoryQuery = item.categoryId ? `&category=${encodeURIComponent(item.categoryId)}` : ''
-  const items = await publicGet(`/products?limit=12${categoryQuery}`).catch(() => [])
-  const seen = new Set([productId])
+  const [items, reviews] = await Promise.all([
+    publicGet(`/products?limit=12${categoryQuery}`).catch(() => []),
+    publicGet(`/products/${encodeURIComponent(item.slug)}/reviews`, { timeoutMs: 1800 }).catch(() => null),
+  ])
+  const seen = new Set([item.slug || productId])
   const relatedProducts = []
   for (const related of Array.isArray(items) ? items : []) {
     const id = related.slug || related.id
@@ -45,6 +48,14 @@ export default async function ProductPage({ params }) {
       '@type': 'Brand',
       name: item.isImported ? 'Tokriii Imported' : 'Tokriii',
     },
+    ...(reviews?.count > 0 && Number.isFinite(reviews.average) ? {
+      aggregateRating: {
+        '@type': 'AggregateRating',
+        ratingValue: Number(reviews.average.toFixed(1)),
+        reviewCount: reviews.count,
+        bestRating: 5,
+      },
+    } : {}),
     ...(item.currency && Number.isFinite(Number(item.priceValue)) ? {
       offers: {
         '@type': 'Offer',
@@ -68,5 +79,5 @@ export default async function ProductPage({ params }) {
   breadcrumbItems.push({ name: item.name, item: url })
   const breadcrumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList',
     itemListElement: breadcrumbItems.map((entry, index) => ({ '@type': 'ListItem', position: index + 1, ...entry })) }
-  return <><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(json) }} /><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbs) }} /><ProductView product={product} relatedProducts={relatedProducts} /></>
+  return <><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(json) }} /><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbs) }} /><ProductView product={product} relatedProducts={relatedProducts} reviews={reviews} /></>
 }

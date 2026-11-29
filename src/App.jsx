@@ -71,8 +71,9 @@ function AppShell({ migratedRoutes }) {
   const isCheckoutPage = location.pathname === '/checkout'
   const isOrderSuccess = location.pathname.startsWith('/order/')
   const isShopPage = location.pathname === '/shop'
+  const isProductPage = location.pathname.startsWith('/product/')
   const hideChrome = FULLSCREEN_ROUTES.includes(location.pathname) || isOrderSuccess
-  const showStickyCart = totalCount > 0 && !hideChrome && !isCartPage && !isCheckoutPage && !isOrderSuccess
+  const showStickyCart = totalCount > 0 && !hideChrome && !isCartPage && !isCheckoutPage && !isOrderSuccess && !isProductPage
   // Shop all pins itself to the viewport on mobile, so the footer would sit in
   // unreachable space below it. It comes back from md up, where the page scrolls.
   const footerVisibility = isOrderSuccess

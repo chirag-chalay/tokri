@@ -42,7 +42,7 @@ import {
 import { prepareCustomerPayload, attachCustomerAddresses, toggleCustomerActiveAction } from './customer-handlers.js'
 import { customerListExtras, viewCustomerCartAction, viewCustomerOrdersAction } from './customer-insights.js'
 import { prepareTeamPayload, afterTeamSave, toggleTeamActiveAction } from './team-handlers.js'
-import { prepareReviewPayload, toggleReviewApprovedAction } from './review-handlers.js'
+import { includeReviewProduct, prepareReviewPayload, toggleReviewApprovedAction } from './review-handlers.js'
 import { prepareBlogPayload, toggleBlogPublishedAction } from './blog-handlers.js'
 import { prepareAppReleasePayload } from './app-release-handlers.js'
 import { buildCatalogRoutes } from './catalogRoutes.js'
@@ -504,6 +504,7 @@ export async function buildAdminRouter({ watch = env.nodeEnv !== 'production' } 
               isVisible: true,
               component: Components.ReviewEdit,
               before: prepareReviewPayload,
+              after: includeReviewProduct,
             },
             toggleActive: {
               actionType: 'record',

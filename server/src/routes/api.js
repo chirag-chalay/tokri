@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import websiteMonitoring from '../monitoring/website.js'
 import { prisma } from '../lib/prisma.js'
+import { getProductReviews } from '../services/productReviews.js'
 import { activeSocialLinks } from '../utils/socialLinks.js'
 import { formatPublicSettings } from '../utils/settings.js'
 import { formatCategory, formatProduct, formatPage, formatBlog, formatBlogSummary, toPublicAssetUrl } from '../utils/formatters.js'
@@ -303,6 +304,14 @@ router.get('/products/:slug', async (req, res, next) => {
     }
 
     res.json(formatProduct(product))
+  } catch (error) {
+    next(error)
+  }
+})
+
+router.get('/products/:slug/reviews', async (req, res, next) => {
+  try {
+    res.json(await getProductReviews(prisma, req.params.slug))
   } catch (error) {
     next(error)
   }
