@@ -721,8 +721,8 @@ export default function ShopAllPage({ initialData }) {
       className={`flex flex-col bg-canvas ${isMobile ? 'overflow-hidden' : 'overflow-x-clip'}`}
       style={lockedHeight ? { height: `${lockedHeight}px` } : undefined}
     >
-      <div className="mx-auto flex w-full min-h-0 max-w-7xl flex-1 flex-col overflow-x-clip px-2 pt-5 sm:px-3 sm:pt-6 lg:px-4 lg:pt-8">
-        <h1 className="mx-2.5 mb-5 shrink-0 text-xl font-bold capitalize text-white">
+      <div className="mx-auto flex w-full min-h-0 max-w-7xl flex-1 flex-col overflow-x-clip px-2 pt-3 sm:px-3 sm:pt-4 lg:px-4 lg:pt-8">
+        <h1 className="shop-page-title mx-2.5 mb-5 shrink-0 text-xl font-bold capitalize text-white">
           {requestedSlug ? (categories.find((c) => c.slug === activeSlug)?.label || categories.find((c) => c.slug === requestedSlug)?.label || 'Shop all') : 'Shop all'}
         </h1>
 

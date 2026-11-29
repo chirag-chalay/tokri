@@ -676,6 +676,16 @@ h1.blog-detail-title {
   }
 }
 
+@media (max-width: 1023px) {
+  .shop-page-title {
+    margin: 0 0.625rem 0.5rem;
+    font-size: clamp(1.125rem, 4.5vw, 1.25rem);
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+}
+
 /* ==================================================
    BUG-010: Narrow Screen Shop Product Grid Protection (<=340px)
    ================================================== */
