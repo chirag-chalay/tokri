@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { ApiClient, useNotice, useRecord } from 'adminjs'
+import { ApiClient, useNotice, useRecord, ViewHelpers } from 'adminjs'
+import { useLocation, useNavigate } from 'react-router'
+import { Link } from 'react-router-dom'
 import { LocalSelect, SearchableSelect, useAnchoredMenu } from './form-controls'
 import { getFulfillmentBadge, getPaymentBadge } from './order-list-badges.jsx'
 
@@ -177,6 +179,12 @@ function snapshot(params = {}) {
 
 const OrderDetail = (props) => {
   const { record: initialRecord, resource, action } = props
+  const { pathname, state } = useLocation()
+  const navigate = useNavigate()
+  const listPath = new ViewHelpers().resourceUrl({ resourceId: resource.id })
+  const returnUrl = state?.ordersListUrl
+  const returnPath = typeof returnUrl === 'string' ? returnUrl.split(/[?#]/, 1)[0] : null
+  const listUrl = returnPath === listPath || returnPath === `${listPath}/` ? returnUrl : listPath
   const addNotice = useNotice()
   const { record, handleChange, submit, loading, setRecord } = useRecord(initialRecord, resource.id)
   const params = record?.params || {}
@@ -188,11 +196,10 @@ const OrderDetail = (props) => {
   const [editAddress, setEditAddress] = useState(false)
 
   useEffect(() => {
-    if (action?.name !== 'show') return undefined
-    const next = window.location.pathname.replace(/\/show\/?$/, '/edit')
-    if (next !== window.location.pathname) window.location.replace(next)
-    return undefined
-  }, [action?.name])
+    if (action?.name === 'show' && /\/show\/?$/.test(pathname)) {
+      navigate(pathname.replace(/\/show\/?$/, '/edit'), { replace: true, state })
+    }
+  }, [action?.name, navigate, pathname, state])
 
   useEffect(() => {
     let ignore = false
@@ -230,7 +237,6 @@ const OrderDetail = (props) => {
 
   const current = snapshot(params)
   const dirty = Object.keys(current).some((key) => current[key] !== baseline[key])
-  const listUrl = window.location.pathname.replace(/\/records\/.*$/, '')
   const unpaid = params.paymentStatus !== 'paid'
   const canSyncRazorpay = unpaid && params.paymentMode === 'online'
 
@@ -332,7 +338,7 @@ const OrderDetail = (props) => {
     <form className="tokri-order" onSubmit={handleSave}>
       <header className="tokri-order-top">
         <div className="tokri-order-title">
-          <a className="tokri-order-back" href={listUrl} aria-label="Back to orders">←</a>
+          <Link className="tokri-order-back" to={listUrl} aria-label="Back to orders">←</Link>
           <div>
             <div className="tokri-order-title-row">
               <h2>#{params.orderNo}</h2>

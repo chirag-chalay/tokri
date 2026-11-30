@@ -1,10 +1,12 @@
 import React from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import { Loader, Table, TableBody } from '@adminjs/design-system'
 import {
   NoRecords,
   RecordInList,
   RecordsTableHeader,
   SelectedRecords,
+  ViewHelpers,
 } from 'adminjs'
 
 const getResourceElementCss = (resourceId, suffix) => `${resourceId}-${suffix}`
@@ -25,6 +27,40 @@ export default function RecordsTable(props) {
     selectedRecords,
     onSelectAll,
   } = props
+
+  const { pathname, search, hash } = useLocation()
+  const navigate = useNavigate()
+
+  const openOrder = (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+
+    const urls = new ViewHelpers()
+    const listPath = urls.resourceUrl({ resourceId: resource.id })
+    if (pathname !== listPath && pathname !== `${listPath}/`) return
+
+    const target = event.target
+    if (!(target instanceof Element)) return
+    const row = target.closest('tr[data-id]')
+    const record = records.find(({ id }) => String(id) === row?.dataset.id)
+    if (!record) return
+
+    const link = target.closest('a')
+    if (link && (link.hasAttribute('download') || (link.target && link.target !== '_self'))) return
+    if (!link && target.closest('button, input, label, select, textarea, svg, .tokri-rzp-cell')) return
+
+    const orderActions = record.recordActions.filter(({ name }) => name === 'show' || name === 'edit')
+    const actionUrl = ({ name }) => urls.recordActionUrl({ resourceId: resource.id, recordId: record.id, actionName: name })
+    const action = link
+      ? orderActions.find((item) => actionUrl(item) === link.getAttribute('href'))
+      : orderActions.find(({ name }) => name === 'show') || orderActions.find(({ name }) => name === 'edit')
+    if (!action || action.showInDrawer || action.component === false) return
+
+    event.preventDefault()
+    event.stopPropagation()
+    navigate(actionUrl(action), {
+      state: { ordersListUrl: `${pathname}${search}${hash}` },
+    })
+  }
 
   if (!records.length) {
     if (isLoading) return <Loader />
@@ -58,7 +94,7 @@ export default function RecordsTable(props) {
         selectedAll={selectedAll}
         indeterminate={indeterminate}
       />
-      <TableBody data-css={bodyTag}>
+      <TableBody data-css={bodyTag} onClickCapture={resource.id === 'Order' ? openOrder : undefined}>
         {records.map((record) => (
           <RecordInList
             record={record}
