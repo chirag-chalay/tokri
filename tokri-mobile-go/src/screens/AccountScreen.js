@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Linking,
   Modal,
@@ -20,6 +20,7 @@ import { useAuth } from '../context/AuthContext'
 import { useAnalyticsSettings } from '../context/AnalyticsContext'
 import { useCart } from '../context/CartContext'
 import { useAddress } from '../context/AddressContext'
+import { qrVerificationStatus, verifyAppQr } from '../lib/appQrVerification'
 import { useScrollFocusedInput } from '../lib/keyboard'
 
 const SUPPORT_EMAIL = 'support@tokriii.com'
@@ -160,6 +161,31 @@ export default function AccountScreen({ navigation }) {
     }
   }
 
+  const [qrAvailable, setQrAvailable] = useState(false)
+  const [qrCode, setQrCode] = useState('')
+  const [qrStatus, setQrStatus] = useState('')
+  const [qrBusy, setQrBusy] = useState(false)
+  useEffect(() => {
+    if (Platform.OS !== 'ios' || !isLoggedIn) return
+    let cancelled = false
+    qrVerificationStatus().then(status => {
+      if (!cancelled) setQrAvailable(Boolean(status?.continuationAvailable && status.verificationAvailable))
+    }).catch(() => {})
+    return () => { cancelled = true }
+  }, [isLoggedIn])
+  async function continueQr() {
+    setQrBusy(true)
+    try {
+      const result = await verifyAppQr(user.token, qrCode.trim().toLowerCase())
+      setQrStatus(result.status === 'eligible' ? 'Offer verified.' : 'The offer could not be verified. You can continue shopping.')
+    } catch {
+      setQrStatus('The offer could not be verified. You can continue shopping.')
+    } finally {
+      setQrCode('')
+      setQrBusy(false)
+    }
+  }
+
   const phone = formatPhone(user?.phone)
 
   return (
@@ -189,6 +215,16 @@ export default function AccountScreen({ navigation }) {
           )}
         </View>
 
+        {qrAvailable && isLoggedIn && (
+          <View style={styles.block}>
+            <Text style={[styles.subtitle, { padding: 12 }]}>Verify your QR offer</Text>
+            <TextInput accessibilityLabel="QR continuation code" maxLength={48} autoCapitalize="none"
+              autoCorrect={false} value={qrCode} onChangeText={setQrCode} style={{ padding: 12, color: colors.text }} />
+            <Row icon="qr-code-outline" label={qrBusy ? 'Verifying…' : 'Verify continuation code'}
+              onPress={() => { if (!qrBusy && /^[a-f0-9]{48}$/i.test(qrCode.trim())) continueQr() }} />
+            {qrStatus && <Text accessibilityLiveRegion="polite" style={styles.subtitle}>{qrStatus}</Text>}
+          </View>
+        )}
         <View style={styles.quickRow}>
           <QuickCard
             icon="basket-outline"

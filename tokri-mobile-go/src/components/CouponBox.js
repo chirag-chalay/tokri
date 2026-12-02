@@ -1,10 +1,14 @@
 import { useMemo, useRef, useState } from 'react'
 import {
+  Keyboard,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -70,7 +74,7 @@ function pickBestEligible(offers = []) {
 
 function featuredOffer(offers, selectedCode) {
   if (!offers.length) return null
-  const applied = offers.find((offer) => offer.applied || offer.code === selectedCode)
+  const applied = offers.find((offer) => offer.code === selectedCode)
   if (applied) return applied
   const best = pickBestEligible(offers)
   if (best) return best
@@ -123,43 +127,67 @@ export default function CouponBox() {
     removeCoupon,
     quote,
     quoteLoading,
+    quoteError,
+    refreshDeliveryQuote,
   } = useCart()
   const [panelOpen, setPanelOpen] = useState(false)
+  const [manualCode, setManualCode] = useState('')
   const [localError, setLocalError] = useState('')
   const [expanded, setExpanded] = useState({})
   const [busyCode, setBusyCode] = useState(null)
+  const applying = useRef(false)
   const previousOffers = useRef([])
   if (quote) previousOffers.current = quote.availableCoupons || []
   const offers = quote ? quote.availableCoupons || [] : previousOffers.current
-  const selectedCode =
-    quote?.couponStatus?.status === 'applied'
-      ? quote.couponStatus.code
-      : quote?.totals?.couponDiscount > 0
-        ? coupon?.code
-        : null
-  const featured = useMemo(() => featuredOffer(offers, selectedCode), [offers, selectedCode])
+  const selectedCode = coupon?.code || null
+  const manualApplied = Boolean(selectedCode && !offers.some((offer) => offer.code === selectedCode))
+  const featured = useMemo(() => manualApplied ? null : featuredOffer(offers, selectedCode), [manualApplied, offers, selectedCode])
+  const featuredApplied = Boolean(featured && featured.code === selectedCode)
   const updating = couponLoading || quoteLoading
-  const message = localError || couponError || ''
+  const enteredCode = manualCode.trim().toUpperCase()
+  const manualDisabled = updating || !enteredCode || enteredCode === selectedCode
+  const message = localError || couponError || quoteError || ''
 
-  if (!offers.length) return null
-
-  const handleApply = async (code) => {
+  const handleApply = async (code, manual = false) => {
+    if (updating || applying.current || !code) return
+    applying.current = true
     setLocalError('')
     setBusyCode(code)
     try {
-      await applyCoupon(code)
+      const applied = await applyCoupon(code)
+      if (!applied) {
+        setLocalError('Your cart changed. Please try the coupon again.')
+      } else if (manual) {
+        setManualCode('')
+        Keyboard.dismiss()
+      }
     } catch (err) {
       setLocalError(err.message || 'Could not apply coupon')
     } finally {
+      applying.current = false
       setBusyCode(null)
     }
   }
 
   const handleRemove = () => {
+    if (updating || applying.current) return
     setLocalError('')
     setBusyCode(null)
     removeCoupon()
   }
+
+  const viewCoupons = (
+    <Pressable accessibilityRole="button" onPress={() => setPanelOpen(true)} hitSlop={6} style={styles.viewAll}>
+      <Text style={styles.viewAllText}>{offers.length ? 'View offers or enter a code' : 'Enter coupon code'}</Text>
+      <Icon name="chevron-forward" size={14} color={colors.mint} />
+    </Pressable>
+  )
+
+  const removeManualCoupon = (
+    <Pressable accessibilityRole="button" disabled={updating} onPress={handleRemove} style={[styles.actionBtn, updating && styles.disabled]}>
+      <Text style={styles.actionText}>Remove coupon</Text>
+    </Pressable>
+  )
 
   return (
     <View style={styles.wrap}>
@@ -169,7 +197,7 @@ export default function CouponBox() {
       </View>
 
       {featured ? (
-        <View style={[styles.card, featured.applied && styles.cardOn]}>
+        <View style={[styles.card, featuredApplied && styles.cardOn]}>
           <View style={styles.badge}>
             <Text style={styles.badgeText}>%</Text>
           </View>
@@ -182,15 +210,12 @@ export default function CouponBox() {
                     : offerTitle(featured)}
                 </Text>
                 <Text style={[styles.sub, !featured.eligible && styles.subWarn]}>
-                  {unlockText(featured)}
+                  {unlockText({ ...featured, applied: featuredApplied })}
                 </Text>
-                <Pressable onPress={() => setPanelOpen(true)} hitSlop={6} style={styles.viewAll}>
-                  <Text style={styles.viewAllText}>View all coupons</Text>
-                  <Icon name="chevron-forward" size={14} color={colors.mint} />
-                </Pressable>
+                {viewCoupons}
               </View>
               <OfferAction
-                offer={featured}
+                offer={{ ...featured, applied: featuredApplied }}
                 updating={updating}
                 busyCode={busyCode}
                 onApply={handleApply}
@@ -201,25 +226,72 @@ export default function CouponBox() {
             </View>
           </View>
         </View>
-      ) : null}
+      ) : (
+        <View style={[styles.card, manualApplied && styles.cardOn]}>
+          <View style={styles.cardBody}>
+            {manualApplied ? <Text style={styles.title}>Coupon {selectedCode} applied</Text> : null}
+            {viewCoupons}
+          </View>
+          {manualApplied ? removeManualCoupon : null}
+        </View>
+      )}
 
       {message ? <Text style={styles.error}>{message}</Text> : null}
 
       <Modal visible={panelOpen} animationType="slide" onRequestClose={() => setPanelOpen(false)}>
-        <View style={[styles.panel, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={[styles.panel, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
           <View style={styles.panelHead}>
             <Text style={styles.panelTitle}>Coupons & offers</Text>
-            <Pressable onPress={() => setPanelOpen(false)} hitSlop={10}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close coupons" onPress={() => setPanelOpen(false)} hitSlop={10}>
               <Icon name="close" size={22} color={colors.muted} />
             </Pressable>
           </View>
-          <Text style={styles.featuredLabel}>FEATURED COUPONS</Text>
-          <ScrollView contentContainerStyle={styles.panelList} showsVerticalScrollIndicator={false}>
+          <ScrollView contentContainerStyle={styles.panelList} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <View style={styles.manualSection}>
+              <Text style={styles.title}>Have a coupon code?</Text>
+              <View style={styles.manualRow}>
+                <TextInput
+                  accessibilityLabel="Enter coupon code"
+                  value={manualCode}
+                  onChangeText={setManualCode}
+                  onSubmitEditing={() => { if (!manualDisabled) handleApply(enteredCode, true) }}
+                  placeholder="Enter coupon code"
+                  placeholderTextColor={colors.muted}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  spellCheck={false}
+                  returnKeyType="done"
+                  editable={!couponLoading}
+                  style={styles.manualInput}
+                />
+                <Pressable accessibilityRole="button" accessibilityLabel="Apply entered coupon"
+                  disabled={manualDisabled}
+                  onPress={() => handleApply(enteredCode, true)}
+                  style={[styles.actionBtn, styles.manualButton, manualDisabled && styles.disabled]}>
+                  <Text style={styles.actionText}>{busyCode && busyCode === enteredCode ? 'Applying…' : 'Apply'}</Text>
+                </Pressable>
+              </View>
+              {message ? <Text accessibilityLiveRegion="polite" style={styles.error}>{message}</Text> : null}
+              {quoteError ? (
+                <Pressable accessibilityRole="button" onPress={() => refreshDeliveryQuote().catch(() => {})} style={styles.viewAll}>
+                  <Text style={styles.viewAllText}>Retry calculation</Text>
+                </Pressable>
+              ) : null}
+              {selectedCode ? (
+                <View style={styles.manualRow}>
+                  <Text accessibilityLiveRegion="polite" style={[styles.sub, styles.manualStatus]}>{selectedCode} applied</Text>
+                  {manualApplied ? removeManualCoupon : null}
+                </View>
+              ) : null}
+            </View>
+            {offers.length ? <Text style={styles.featuredLabel}>FEATURED COUPONS</Text> : null}
             {offers.map((offer) => {
               const knowMore = hasKnowMoreHtml(offer.knowMoreHtml)
               const open = Boolean(expanded[offer.id])
+              const applied = offer.code === selectedCode
               return (
-                <View key={offer.id} style={[styles.listCard, offer.applied && styles.cardOn]}>
+                <View key={offer.id} style={[styles.listCard, applied && styles.cardOn]}>
                   <View style={styles.listTop}>
                     <View style={styles.badge}>
                       <Text style={styles.badgeText}>%</Text>
@@ -227,11 +299,11 @@ export default function CouponBox() {
                     <View style={{ flex: 1, paddingHorizontal: 10 }}>
                       <Text style={styles.listTitle}>{offerTitle(offer)}</Text>
                       <Text style={[styles.sub, !offer.eligible && styles.subWarn]}>
-                        {unlockText(offer)}
+                        {unlockText({ ...offer, applied })}
                       </Text>
                     </View>
                     <OfferAction
-                      offer={offer}
+                      offer={{ ...offer, applied }}
                       updating={updating}
                       busyCode={busyCode}
                       onApply={handleApply}
@@ -265,9 +337,8 @@ export default function CouponBox() {
                 </View>
               )
             })}
-            {message ? <Text style={styles.error}>{message}</Text> : null}
           </ScrollView>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   )
@@ -325,6 +396,7 @@ const createStyles = (c) => ({
   actionBtnOn: { backgroundColor: c.brand },
   actionBtnLocked: { borderColor: c.line, backgroundColor: c.panel2 },
   actionText: { color: c.mint, fontWeight: '800', fontSize: 12 },
+  disabled: { opacity: 0.6 },
   error: { color: '#f87171', marginTop: 8, fontSize: 12 },
   panel: { flex: 1, backgroundColor: c.panel },
   panelHead: {
@@ -342,11 +414,23 @@ const createStyles = (c) => ({
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.6,
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 12,
   },
-  panelList: { paddingHorizontal: 16, paddingBottom: 24, gap: 12 },
+  panelList: { padding: 16, paddingBottom: 24, gap: 12 },
+  manualSection: { gap: 8, paddingBottom: 12, borderBottomColor: c.line, borderBottomWidth: StyleSheet.hairlineWidth },
+  manualRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  manualInput: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 44,
+    color: c.text,
+    backgroundColor: c.canvas,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: c.line,
+    borderRadius: 10,
+  },
+  manualButton: { height: 44 },
+  manualStatus: { flex: 1 },
   listCard: {
     backgroundColor: c.panel2,
     borderRadius: 14,

@@ -42,6 +42,7 @@ export default function AppUpdateGate({ children }) {
   const [decision, setDecision] = useState(null)
   const [open, setOpen] = useState(false)
   const [checked, setChecked] = useState(false)
+  const [welcomeReady, setWelcomeReady] = useState(false)
   const checking = useRef(false)
   const { setStartupBlocked } = useAnalyticsSettings()
   useEffect(() => { setStartupBlocked(!checked || open) }, [checked, open, setStartupBlocked])
@@ -98,6 +99,7 @@ export default function AppUpdateGate({ children }) {
     } finally {
       checking.current = false
       setChecked(true)
+      setWelcomeReady(true)
     }
   }, [applyDecision])
 
@@ -135,7 +137,7 @@ export default function AppUpdateGate({ children }) {
 
   return (
     <View style={styles.fill}>
-      {children}
+      {children(welcomeReady && !open)}
       <Modal
         visible={open}
         transparent

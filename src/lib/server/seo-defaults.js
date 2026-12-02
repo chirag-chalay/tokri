@@ -8,7 +8,7 @@ export const TOKRIII_LOGO = `${canonicalOrigin}/uploads/general/tokri-logo.png`
 export const CORE_PAGES_METADATA = {
   '/': {
     title: 'Tokriii — Buy Fresh, Exotic & Imported Fruits Online in Delhi NCR',
-    description: 'Order handpicked, farm-fresh, exotic & imported fruits online at Tokriii. Enjoy morning delivery before 7 AM across Delhi NCR & Gurugram. 100% freshness guaranteed.',
+    description: 'Order handpicked, farm-fresh, exotic & imported fruits online at Tokriii. Enjoy morning delivery across Delhi NCR & Gurugram. 100% freshness guaranteed.',
     h1: 'Tokriii — Farm-Fresh, Exotic & Imported Fruits Delivered in Delhi NCR',
   },
   '/shop': {

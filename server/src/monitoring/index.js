@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { writeSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { isMonitoringRequest, safeEndpoint, safePage } from '../../../shared/monitoring.js'
+import { isBackgroundBrowserDiagnostic, isMonitoringRequest, safeEndpoint, safePage } from '../../../shared/monitoring.js'
 import { safeFailureFacts, checkoutFacts, checkoutPaymentFacts, adminActionFacts } from './event-facts.js'
 import { carryDeliveryContext } from './session-context.js'
 import { visitFacts } from './visit.js'
@@ -55,7 +55,8 @@ const workerOptions = () => ({ workerData: logConfig, execArgv: process.execArgv
 export function prepareLogRecord(category, event, details = {}) {
   const context = logContext.getStore()
   const req = context?.req
-  const failure = Number(details.status) >= 400 || details.status === 'failure' || details.status === 'failed' || Number(details.httpStatus) >= 400 || category === 'error'
+  const failure = !isBackgroundBrowserDiagnostic({ ...details, event }) &&
+    (Number(details.status) >= 400 || details.status === 'failure' || details.status === 'failed' || Number(details.httpStatus) >= 400 || category === 'error')
   const visit = visitFacts(req)
   const confirmedDelivery = carryDeliveryContext(visit.sessionId, { ...context?.deliveryFacts, ...details })
   const delivery = confirmedDelivery || context?.deliveryFacts

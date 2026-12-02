@@ -1,41 +1,26 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { ACTIVITY_RETENTION_DAYS, DAY_MS } from '../monitoring/log-policy.js'
+import { browserDiagnosticKinds, sanitizeText, sanitizeUrl } from '../monitoring/browser-diagnostics.js'
 import { fileURLToPath } from 'node:url'
 
 const defaultDirectory = fileURLToPath(new URL('../../logs', import.meta.url))
-const kinds = new Set(['javascript', 'unhandledrejection', 'resource', 'console', 'http', 'network'])
-
-export function sanitizeText(value, limit = 800) {
-  return (typeof value === 'string' ? value : '')
-    .replace(/https?:\/\/[^\s<>"')]+/gi, sanitizeUrl)
-    .replace(/\bbearer\s+[\w.+/=-]+/gi, 'Bearer [redacted]')
-    .replace(/\b(token|password|secret|otp|authorization|cookie|email|phone)\s*[:=]\s*[^\s,;]+/gi, '$1=[redacted]')
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[email]')
-    .replace(/\b\d{6,}\b/g, '[number]').slice(0, limit)
-}
-
-export function sanitizeUrl(value) {
-  try {
-    const url = new URL(typeof value === 'string' ? value : '')
-    if (!['http:', 'https:'].includes(url.protocol)) return '[non-http]'
-    return `${url.origin}${url.pathname}`
-      .replace(/\/(order|checkout|account|auth)(?:\/[^\s]*)?/gi, '/$1/[redacted]')
-      .replace(/[A-Z0-9._%+-]+(?:@|%40)[A-Z0-9.-]+/gi, '[email]')
-      .replace(/\b\d{6,}\b/g, '[number]').slice(0, 500)
-  } catch { return '[unknown]' }
-}
 
 export function sanitizeEvent(event) {
-  if (!event || !kinds.has(event.kind) || typeof event.message !== 'string') return null
+  if (!event || !browserDiagnosticKinds.has(event.kind) || typeof event.message !== 'string') return null
+  const frame = typeof event.stack === 'string'
+    ? /(?:^|[\s(])(https?:\/\/[^\s()]+?):(\d+):(\d+)(?=[\s)]|$)/.exec(event.stack.slice(0, 3000))
+    : null
+  const line = event.line ?? Number(frame?.[2])
+  const column = event.column ?? Number(frame?.[3])
   return {
     receivedAt: new Date().toISOString(), sourceType: 'website-frontend',
     kind: event.kind, message: sanitizeText(event.message),
-    page: sanitizeUrl(event.page), source: sanitizeUrl(event.source),
+    page: sanitizeUrl(event.page), source: sanitizeUrl(event.source || frame?.[1]),
     stack: sanitizeText(event.stack, 3000),
     status: Number.isInteger(event.status) && event.status >= 0 && event.status <= 599 ? event.status : undefined,
-    line: Number.isInteger(event.line) && event.line > 0 ? event.line : undefined,
-    column: Number.isInteger(event.column) && event.column > 0 ? event.column : undefined,
+    line: Number.isSafeInteger(line) && line > 0 ? line : undefined,
+    column: Number.isSafeInteger(column) && column > 0 ? column : undefined,
   }
 }
 

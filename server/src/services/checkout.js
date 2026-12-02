@@ -27,6 +27,7 @@ import { notifyConfirmedOrder } from './msg91.js'
 import { assignmentForPincode, assertDeliveryOptionEnabled, expectedDeliveryDate } from './delivery.js'
 import { getCustomerFreeDeliveryStatus } from './freeDelivery.js'
 import { getDeliveryDecision } from './deliveryQuote.js'
+import { syncCustomerNameFromOrder } from './customerNameSync.js'
 
 export function isStoreIntraState(customerState) {
   if (!customerState) return true
@@ -512,6 +513,7 @@ async function markOnlineOrderPaid(user, order, payment) {
     logError(new Error(`A captured payment arrived for cancelled order ${updated.orderNo}. Review the payment and refund from Razorpay.`), 'checkout-late-capture')
     return updated
   }
+  syncCustomerNameFromOrder(prisma, updated).catch(() => console.error('Customer name synchronization failed'))
   recordCapturedAppPurchase(updated, payment)
   enqueuePurchase(updated.id).catch(() => console.error('Tracking purchase enqueue failed'))
   notifyOrderStatus(updated, 'paid').catch((error) => logError(error, 'background'))
@@ -726,6 +728,7 @@ export async function confirmCodOrder(user, { orderNo }) {
   })
 
   if (changed) {
+    syncCustomerNameFromOrder(prisma, order).catch(() => console.error('Customer name synchronization failed'))
     enqueuePurchase(order.id).catch(() => console.error('Tracking purchase enqueue failed'))
     notifyOrderStatus(order, order.status || 'pending').catch((error) => logError(error, 'background'))
     notifyConfirmedOrder(order, { phone: user.phone, name: user.name })

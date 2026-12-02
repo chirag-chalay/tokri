@@ -31,7 +31,7 @@
     try {
       var address = new URL(url, location.origin)
       return address.origin === location.origin && (address.pathname.startsWith('/api/v1/tracking/') ||
-        address.pathname.startsWith('/api/v1/') && status >= 400 && status < 500 && Boolean(requestId))
+        address.pathname.startsWith('/api/v1/') && status >= 400 && Boolean(requestId))
     } catch { return false }
   }
   function capture(kind, message, detail) {
@@ -79,43 +79,55 @@
     })
   }, true)
   window.addEventListener('unhandledrejection', function (event) {
+    if (event.reason?.name === 'AbortError') return
     capture('unhandledrejection', describe(event.reason), { stack: event.reason instanceof Error ? event.reason.stack : '' })
   })
   var originalError = console.error
   console.error = function () {
     var args = Array.from(arguments)
-    capture('console', args.map(describe).join(' '), { stack: args.find(function (arg) { return arg instanceof Error })?.stack })
+    var error = args.find(function (arg) { return arg instanceof Error })
+    if (error) capture('console', describe(error), { stack: error.stack })
     return originalError.apply(console, args)
   }
   window.fetch = function (input, options) {
-    var url = typeof input === 'string' || input instanceof URL ? input : input.url
+    var url = typeof input === 'string' || input instanceof URL ? input : input?.url
     if (safeUrl(url) === safeUrl(endpoint)) return originalFetch(input, options)
     return originalFetch(input, options).then(function (response) {
-      if (!response.ok && !alreadyReported(url, response.status, response.headers.get('X-Tokri-Request-Id'))) {
+      // Opaque and opaque-redirect responses have status 0 by design.
+      if (response.status >= 400 && !alreadyReported(url, response.status, response.headers.get('X-Tokri-Request-Id'))) {
         capture('http', 'Fetch HTTP ' + response.status, { source: url, status: response.status })
       }
       return response
     }, function (error) {
-      if (!alreadyReported(url, 0)) capture('network', describe(error), { source: url })
+      var aborted = error?.name === 'AbortError' || (options?.signal || input?.signal)?.aborted
+      if (!aborted && !alreadyReported(url, 0)) capture('network', describe(error), { source: url })
       throw error
     })
   }
   var xhrOpen = XMLHttpRequest.prototype.open
   var xhrSend = XMLHttpRequest.prototype.send
   var xhrUrls = new WeakMap()
+  var xhrEvents = ['load', 'error', 'timeout', 'abort']
   XMLHttpRequest.prototype.open = function (method, url) {
     xhrUrls.set(this, url)
     return xhrOpen.apply(this, arguments)
   }
   XMLHttpRequest.prototype.send = function () {
-    this.addEventListener('loadend', function () {
-      var url = xhrUrls.get(this)
-      if (safeUrl(url) !== safeUrl(endpoint) && (this.status === 0 || this.status >= 400) &&
-        !alreadyReported(url, this.status, this.getResponseHeader('X-Tokri-Request-Id'))) {
-        capture(this.status ? 'http' : 'network', 'XHR HTTP ' + this.status, { source: url, status: this.status })
-      }
-    }, { once: true })
-    return xhrSend.apply(this, arguments)
+    var xhr = this
+    function removeListeners() {
+      xhrEvents.forEach(function (name) { xhr.removeEventListener(name, report) })
+    }
+    function report(event) {
+      removeListeners()
+      var url = xhr.responseURL || xhrUrls.get(xhr)
+      if (event.type === 'abort' || safeUrl(url) === safeUrl(endpoint) ||
+          alreadyReported(url, xhr.status, xhr.getResponseHeader('X-Tokri-Request-Id'))) return
+      if (event.type === 'load') {
+        if (xhr.status >= 400) capture('http', 'XHR HTTP ' + xhr.status, { source: url, status: xhr.status })
+      } else capture('network', event.type === 'timeout' ? 'XHR timed out' : 'XHR network error', { source: url })
+    }
+    xhrEvents.forEach(function (name) { xhr.addEventListener(name, report) })
+    try { return xhrSend.apply(xhr, arguments) } catch (error) { removeListeners(); throw error }
   }
   window.addEventListener('pagehide', flush)
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush() })

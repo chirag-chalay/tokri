@@ -9,8 +9,10 @@ import { getChargeRates } from '../config/charges.js'
 import { getCart } from '../services/cart.js'
 import { getCustomerFreeDeliveryStatus } from '../services/freeDelivery.js'
 import { readAppRelease } from '../services/appRelease.js'
+import { publicWelcomeScreen } from '../services/welcomeScreens.js'
 
 const router = Router()
+router.get('/welcome-screen', publicWelcomeScreen('app'))
 
 router.get('/bootstrap', optionalCustomer, async (req, res, next) => {
   try {

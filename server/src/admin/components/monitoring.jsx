@@ -245,7 +245,7 @@ function VisitEvents({ rows, onOpen }) {
     <span className="business-badge" data-result={row.result}>{row.result}</span>
     {row.activityDetail && <small>{row.activityDetail}</small>}
     {count > 1 && <small>Same quoted amount {count} times · Last quote {ist(lastAt)}</small>}
-    {row.result === 'Failed' && <small>{row.why}</small>}
+    {(row.result === 'Failed' || row.hasBrowserDiagnostic) && row.why !== 'Not applicable' && <small>{row.why}</small>}
     {row.pincode !== 'Unknown' && row.pincode !== 'Not applicable' && <small>Delivery pincode {row.pincode}</small>}
   </li>)}</ol>
 }

@@ -24,7 +24,7 @@ export function CookieSettings() {
   return (
     <button type="button" onClick={(event) => {
       event.currentTarget.dispatchEvent(new CustomEvent(OPEN_SETTINGS, { bubbles: true }))
-    }} className="min-h-11 text-left transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2">
+    }} className="block text-left transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2">
       Cookie settings
     </button>
   )

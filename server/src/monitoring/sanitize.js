@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client'
 import { validDiagnosticSession } from '../../../shared/monitoring.js'
+import { sanitizeBrowserDiagnostic } from './browser-diagnostics.js'
 
 // Store only explicitly approved metadata. Never serialize request bodies or provider payloads.
 const fields = new Set(('sessionId logSource cartItemCount enteredPincode pincodeServiceable deliveryCity deliveryState locationCity locationState locationCountry locationSource gpsConsent visitorKind verifiedCustomerId phoneLookupHash platform appBuild browser deviceType reasonCode id deliveryPin pinSource viewportType deliveryCoverage diagnosticSessionId totals failureReason productCount couponCode eventId timestamp recoveredAt page pagePath navigationType product productRef clientEventId relatedRequestId deliveryOption delta resourceKind origin userId customerId orderId orderNo actorId requestId ip method route status durationMs event source model operation count reason code name slug label title priceValue oldPriceValue price mrp shippingFee handlingFee morningShippingFee morningFreeAbove expressShippingFee expressFreeAbove expressMinimumOrderValue deliveryCharge handlingCharge smallCartCharge taxTotal cgstTotal sgstTotal igstTotal minCart discount grandTotal itemsTotal paymentStatus paymentMode paymentCollectedAs razorpayOrderId razorpayPaymentId isActive role sortOrder quantity stock gstRate hsnCode type value minOrder maxDiscount usageLimit startsAt expiresAt enabled debugUntil old new where data changes resourceId provider httpStatus outcome errorKind amount paymentId refundId amountInr refundStatus changedFields providerEventId isBestSeller isImported isFeatured isTaxable isApproved isPublished usedCount rating latestBuild minimumBuild remindAfterHours maintenance morningEnabled expressEnabled firstThreeMorningEnabled codEnabled razorpayEnabled msg91Enabled msg91WhatsappEnabled manageProducts manageCatalog manageMedia manageOrders manageCoupons manageContent manageSettings manageUsers').split(' '))
@@ -15,6 +16,7 @@ export function sanitize(value, depth = 0) {
     return Object.fromEntries(Object.entries(value).slice(0, 150).map(([key, val]) => [key,
       key === 'phoneLookupHash' ? (typeof val === 'string' && /^[a-f0-9]{64}$/.test(val) ? val : undefined)
         : key === 'staffName' && depth === 0 ? (typeof val === 'string' && val !== '[REDACTED]' ? sanitize(val, depth + 1) : undefined)
+        : key === 'browserDiagnostic' && depth === 0 ? sanitizeBrowserDiagnostic(val)
         : key === 'diagnosticSessionId' && validDiagnosticSession(val) ? val
         : privateKey.test(key) ? '[REDACTED]' : fields.has(key) ? sanitize(val, depth + 1) : '[OMITTED]',
     ]))

@@ -15,7 +15,7 @@ function shortAddress(address) {
   return line.length > 36 ? `${line.slice(0, 36)}…` : line
 }
 
-export default function AppHeader({ navigation, onSearch, collapseProgress = 0 }) {
+export default function AppHeader({ navigation, onBack, onSearch, collapseProgress = 0 }) {
   const { colors } = useTheme()
   const styles = useThemedStyles(createStyles)
   const insets = useSafeAreaInsets()
@@ -99,6 +99,11 @@ export default function AppHeader({ navigation, onSearch, collapseProgress = 0 }
         }}
       >
         <View style={styles.topRow}>
+          {onBack ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={onBack} style={styles.back}>
+              <Icon name="chevron-back" size={22} color={colors.text} />
+            </Pressable>
+          ) : null}
           <Pressable style={styles.address} onPress={openPicker}>
             <Text style={styles.eta}>Deliver to</Text>
             <View style={styles.addressLine}>
@@ -144,6 +149,7 @@ const createStyles = (c) => ({
     borderBottomColor: c.line,
   },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 12, height: TOP_ROW_HEIGHT },
+  back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   address: { flex: 1 },
   eta: { color: c.text, fontSize: 14, fontWeight: '800' },
   addressLine: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 },

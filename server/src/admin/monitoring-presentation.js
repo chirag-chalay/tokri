@@ -2,6 +2,7 @@ import { failureReasons } from '../monitoring/event-facts.js'
 import { isOptionalTelemetryRoute, readableStatus, safePage, validDeliveryPin, validDiagnosticSession } from '../../../shared/monitoring.js'
 import { isIP } from 'node:net'
 import { sanitize } from '../monitoring/sanitize.js'
+import { sanitizeBrowserDiagnostic } from '../monitoring/browser-diagnostics.js'
 
 export const categoryLabels = { website: 'Website access', api: 'API access', access: 'Earlier access history', error: 'Errors', audit: 'Admin activity', debug: 'Debug', payment: 'Payments', account: 'New accounts' }
 const modelFor = (row) => typeof row.model === 'string' ? row.model : typeof row.event === 'string' ? row.event.split('.')[0] : ''
@@ -28,6 +29,42 @@ export function measurementReason(value) {
     invalid_session: 'The ad measurement request did not match the active measurement session.',
   }
   return Object.hasOwn(labels, value) ? labels[value] : ''
+}
+
+const browserExplanations = {
+  runtime: ['Website script error', 'The browser reported an uncaught script error.'],
+  resource: ['Page resource failed', 'A resource from the store could not load.'],
+  http: ['Website request failed', 'A request to the store returned an HTTP error.'],
+  network: ['Website connection failed', 'A request to the store did not complete.'],
+  analytics: ['Background analytics diagnostic', 'Analytics reported an issue. No store failure was confirmed.'],
+  opaque: ['Browser request could not be checked', 'The browser could not read the HTTP response.'],
+  console: ['Browser console diagnostic', 'The page logged an error. No customer action failure was confirmed.'],
+  unverified: ['Browser diagnostic', 'A browser issue was reported. No customer action failure was confirmed.'],
+}
+
+export function browserDiagnosticDetails(row) {
+  if (row.event !== 'frontend.error') return undefined
+  const diagnostic = sanitizeBrowserDiagnostic(row.browserDiagnostic)
+  const hasStatus = Number.isInteger(row.httpStatus) && row.httpStatus >= 400 && row.httpStatus <= 599
+  if (!diagnostic) {
+    if (row.httpStatus === 0) {
+      return { action: 'Browser request could not be checked', why: 'The browser did not report a readable HTTP status.', details: { 'Request destination': 'Unavailable in this earlier entry' } }
+    }
+    if (hasStatus) {
+      return { action: 'Browser request returned an error', why: `The browser recorded HTTP ${row.httpStatus}. Customer impact is unknown.`, details: { 'Request destination': 'Unavailable in this earlier entry' } }
+    }
+    return { action: 'Website error', details: { 'Browser diagnostic': 'Unavailable in this earlier entry' } }
+  }
+  const [action, why] = browserExplanations[diagnostic.signal]
+  return {
+    action,
+    why: hasStatus && diagnostic.signal === 'http' ? `The website request returned HTTP ${row.httpStatus}.` : why,
+    details: {
+      'Browser diagnostic': diagnostic.message || (row.httpStatus === 0 ? 'No readable HTTP status' : 'Message unavailable'),
+      'Request destination or script': diagnostic.source || 'Unknown',
+      'Script position': diagnostic.line ? `Line ${diagnostic.line}${diagnostic.column ? ', column ' + diagnostic.column : ''}` : undefined,
+    },
+  }
 }
 
 const models = { Product: 'product', Order: 'order', Coupon: 'coupon', Setting: 'store settings', User: 'administrator account', Customer: 'customer account', DeliveryPartner: 'delivery partner', Category: 'category', Page: 'page', Blog: 'blog post', Review: 'review', Media: 'media file', AppRelease: 'app settings', Pincode: 'delivery area' }
@@ -67,6 +104,7 @@ function requestExplanation(row, result) {
   if (object && task) return { action: `${object[0].toUpperCase() + object.slice(1)} ${task}`, description: result === 'Failed' ? `An administrator could not complete the ${object} ${task}. This entry does not confirm whether any changes were saved.` : result === 'Successful' ? `An administrator completed the ${object} ${task} successfully.` : `An administrator requested the ${object} ${task}. Completion is not confirmed.` }
   const route = typeof row.route === 'string' ? row.route : ''
   if (route === '/api/v1/frontend-errors') return { action: 'Browser diagnostic report', description: 'The browser sent a diagnostic report to the store.' }
+  if (route === '/api/v1/home') return { action: 'Homepage layout', description: result === 'Failed' ? 'The store could not load the homepage layout.' : 'The store received the homepage layout response.' }
   if (isOptionalTelemetryRoute(route)) {
     const skipped = Number(row.httpStatus ?? row.status) === 403
     return { action: skipped ? 'Ad measurement request skipped' : 'Ad measurement', description: measurementReason(row.trackingRejection) ||
@@ -193,7 +231,9 @@ export function presentLog(row, names = {}) {
   } else if (event === 'frontend.resource.failed') {
     action = 'Page resource failed'; description = row.resourceKind === 'product image' ? 'Website failed to load a product image.' : 'A resource needed by the website could not be loaded.'
   } else if (event === 'frontend.error' || event === 'frontend.promise.failed') {
-    action = 'Website error'; description = page ? `A website error occurred on the ${page.toLowerCase()} page.` : 'A website error occurred.'
+    const diagnostic = browserDiagnosticDetails(row)
+    action = diagnostic?.action || 'Website error'
+    description = diagnostic?.why || (page ? `A website error occurred on the ${page.toLowerCase()} page.` : 'A website error occurred.')
   } else if (event === 'website.page.ready') {
     action = 'Page available'; description = page ? `The ${page.toLowerCase()} page was available in the customer's browser when diagnostics were recorded.` : 'A website page was available in the customer’s browser when diagnostics were recorded.'
   } else if (event === 'backend.operation.failed') {
@@ -323,6 +363,7 @@ function readableDetails(row, names, view) {
   const details = []
   const add = (label, value) => { if (typeof value === 'string' && value) details.push({ label, value }) }
   add('Area', requestArea(row))
+  for (const [label, value] of Object.entries(browserDiagnosticDetails(row)?.details || {})) add(label, value)
   const facts = factsFor(row)
   if (numeric(facts.productCount)) add('Products', String(Number(facts.productCount)))
   for (const [key, label] of [['itemsTotal', 'Subtotal'], ['discount', 'Discount'], ['deliveryCharge', 'Delivery charge'], ['handlingCharge', 'Handling charge'], ['taxTotal', 'Tax'], ['grandTotal', 'Final amount']]) if (numeric(facts[key])) add(label, money(facts[key]))

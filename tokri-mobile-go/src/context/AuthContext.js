@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import { Platform } from 'react-native'
+import { qrVerificationStatus, verifyAppQr } from '../lib/appQrVerification'
 import { authGet, authPatch } from '../lib/api'
 
 const STORAGE_KEY = 'tokri_mobile_user'
@@ -33,6 +35,21 @@ export function AuthProvider({ children }) {
       ignore = true
     }
   }, [])
+
+  useEffect(() => {
+    if (!user?.token) return
+    let cancelled = false
+    async function recordVisit() {
+      const key = `tokri_qr_observed_${user.id}`
+      if (await AsyncStorage.getItem(key)) return
+      const status = await qrVerificationStatus()
+      if (cancelled || !status?.verificationAvailable || (Platform.OS === 'ios' && status.continuationAvailable)) return
+      const result = await verifyAppQr(user.token)
+      if (result.status === 'not-attributed' || result.status === 'ineligible') await AsyncStorage.setItem(key, '1')
+    }
+    recordVisit().catch(() => {})
+    return () => { cancelled = true }
+  }, [user?.id, user?.token])
 
   const login = useCallback(async (nextUser) => {
     const userData = {

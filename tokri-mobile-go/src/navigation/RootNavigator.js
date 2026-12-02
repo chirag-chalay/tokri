@@ -1,7 +1,7 @@
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { trackScreen } from '../lib/analytics'
 import { useAnalyticsSettings } from '../context/AnalyticsContext'
 import { View } from 'react-native'
@@ -22,6 +22,8 @@ import { useCart } from '../context/CartContext'
 import { useTheme } from '../context/ThemeContext'
 import { useSystemBottomInset } from '../lib/safeArea'
 import AddressPicker from '../components/AddressPicker'
+import WelcomeScreen from '../components/WelcomeScreen'
+import { useAddress } from '../context/AddressContext'
 
 const Tab = createBottomTabNavigator()
 const Stack = createNativeStackNavigator()
@@ -113,16 +115,22 @@ function Tabs() {
   )
 }
 
-export default function RootNavigator() {
+export default function RootNavigator({ welcomeReady }) {
   const { colors, isDark } = useTheme()
   const navigationRef = useRef(null)
   const { choice, analyticsReady, markNavigationReady } = useAnalyticsSettings()
   const screenRef = useRef(null)
+  const [launchRoute, setLaunchRoute] = useState(null)
+  const { pickerOpen } = useAddress()
+  useEffect(() => {
+    if (pickerOpen) setLaunchRoute('left')
+  }, [pickerOpen])
   const reportScreen = () => {
     const name = navigationRef.current?.getCurrentRoute()?.name
     if (name && screenRef.current !== name) {
       screenRef.current = name
       trackScreen(name)
+      setLaunchRoute((current) => current === 'left' || name !== 'Home' ? 'left' : 'home')
     }
   }
   useEffect(() => {
@@ -162,10 +170,14 @@ export default function RootNavigator() {
           component={ProductScreen}
           options={{
             headerShown: false,
-            presentation: 'transparentModal',
-            animation: 'fade',
-            contentStyle: { backgroundColor: 'transparent' },
+            gestureEnabled: true,
+            fullScreenGestureEnabled: false,
           }}
+        />
+        <Stack.Screen
+          name="CategoryBrowse"
+          component={ShopScreen}
+          options={{ headerShown: false, gestureEnabled: true, fullScreenGestureEnabled: false }}
         />
         <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Otp" component={OtpScreen} options={{ headerShown: false }} />
@@ -190,6 +202,7 @@ export default function RootNavigator() {
         />
       </Stack.Navigator>
       <AddressPicker />
+      <WelcomeScreen enabled={welcomeReady && launchRoute === 'home' && !pickerOpen} />
     </NavigationContainer>
   )
 }

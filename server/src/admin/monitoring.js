@@ -7,7 +7,7 @@ import { phoneLookupHash } from '../monitoring/visit.js'
 import { readableStatus } from '../../../shared/monitoring.js'
 import { ForbiddenError, ValidationError } from 'adminjs'
 import { prisma } from '../lib/prisma.js'
-import { commerceLogDetails, enrichLogRows, measurementReason } from './monitoring-presentation.js'
+import { browserDiagnosticDetails, commerceLogDetails, enrichLogRows, measurementReason } from './monitoring-presentation.js'
 import { categories } from '../monitoring/sanitize.js'
 import { logContext, logDurable, outboxHealth, persistCriticalLogs, monitoringState, changeDebugSettings, workerCall } from '../monitoring/index.js'
 
@@ -109,7 +109,6 @@ export async function monitoringHandler(request, _response, context) {
 const actions = {
   'admin.logs.opened': 'Opened Admin/System logs',
   'admin.logs.exported': 'Exported Admin/System logs',
-  'frontend.error': 'Website error',
   'frontend.api.failed': 'Website request failed',
   'request.aborted': 'Connection closed before completion',
   'delivery.pin.checked': 'Delivery pincode checked',
@@ -153,6 +152,7 @@ async function businessRows(rows, fullAccess) {
     const device = source === 'Backoffice' ? 'Backoffice' : row.platform === 'website' ? ['Website', [row.browser, row.deviceType].filter(Boolean).join(' ')].filter(Boolean).join(', ')
       : row.platform === 'android' ? 'Android app' : row.platform === 'ios' ? 'iPhone app' : row.visitorKind === 'system' ? 'Not applicable' : 'Unknown'
     const commerce = commerceLogDetails(row)
+    const diagnostic = browserDiagnosticDetails(row)
     return {
       eventId: row.eventId, timestamp: row.timestamp, sessionId: row.sessionId,
       sessionGroup: row.sessionGroup, connectionIp, startedAt: row.startedAt || row.timestamp,
@@ -164,12 +164,13 @@ async function businessRows(rows, fullAccess) {
       who, source, where: where + ({ ip: ' (approximate)', pincode: ' (delivery area)' }[row.locationSource] || ''),
       pincode: pin ? [pin + ', Delivers: ' + coverage, deliveryArea].filter(Boolean).join(' · ') : row.visitorKind === 'system' ? 'Not applicable' : 'Unknown',
       action: confirmed ? (row.paymentMode === 'cod' || row.route === '/api/v1/checkout/confirm-cod' ? 'Cash on delivery order confirmed' : 'Online payment confirmed') :
-        row.route === '/api/v1/geo/pincode' ? 'Delivery pincode checked' : Object.hasOwn(actions, row.event) ? actions[row.event] : row.presentation?.action || 'Activity recorded',
-      why: rejection || (reasonCode ? logReasons[reasonCode][0] : 'Not applicable'),
+        row.route === '/api/v1/geo/pincode' ? 'Delivery pincode checked' : diagnostic?.action || (Object.hasOwn(actions, row.event) ? actions[row.event] : row.presentation?.action) || 'Activity recorded',
+      why: rejection || diagnostic?.why || (reasonCode ? logReasons[reasonCode][0] : 'Not applicable'),
+      hasBrowserDiagnostic: Boolean(diagnostic),
       hint: !rejection && reasonCode ? logReasons[reasonCode][1] : undefined,
       result: status === 'Failed' ? 'Failed' : status === 'Successful' ? 'Successful' : 'Info',
       device,
-      details: { ...commerce.details, 'Request status': Number.isInteger(row.httpStatus) && row.httpStatus >= 100 ? `HTTP ${row.httpStatus}` : undefined, 'Connection IP': connectionIp,
+      details: { ...commerce.details, ...diagnostic?.details, 'Request status': Number.isInteger(row.httpStatus) && row.httpStatus >= 100 ? `HTTP ${row.httpStatus}` : undefined, 'Connection IP': connectionIp,
         'Customer phone': fullAccess ? phone : maskedPhone, 'Request ID': row.requestId, 'Session ID': row.sessionId, 'Reason code': reasonCode || 'Not applicable',
         'Location source': ({ gps: 'GPS', pincode: 'Delivery pincode', ip: 'IP address (approximate)' })[row.locationSource], 'GPS consent': row.gpsConsent === true ? 'Granted' : row.gpsConsent === false ? 'Denied' : undefined,
         Platform: row.platform, 'App build': row.appBuild || (row.platform === 'website' ? 'Not applicable' : undefined) },

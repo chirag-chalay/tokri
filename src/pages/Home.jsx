@@ -10,6 +10,7 @@ import HomeCategoryFeed from '../components/HomeCategoryFeed'
 import Reviews from '../components/Reviews'
 import HomeSectionRenderer from '../components/home/HomeSectionRenderer'
 import { fetchJson } from '../lib/api'
+import WebsiteWelcomePopup from '../components/WebsiteWelcomePopup'
 
 function LegacyHome({ initialData, home }) {
   return (
@@ -31,7 +32,16 @@ function LegacyHome({ initialData, home }) {
   )
 }
 
-export default function Home({ initialData }) {
+export default function Home({ initialData, showWelcomePopup = true }) {
+  return (
+    <>
+      <HomeContent initialData={initialData} />
+      {showWelcomePopup ? <WebsiteWelcomePopup /> : null}
+    </>
+  )
+}
+
+function HomeContent({ initialData }) {
   const [home, setHome] = useState(initialData?.home || {
     bannerImage: null,
     mobileBannerImage: null,

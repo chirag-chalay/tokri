@@ -13,6 +13,7 @@ export const logReasons = {
   RESOURCE_NOT_FOUND: ['The requested item or page was unavailable', 'Check the link or catalog listing.'],
   SERVICE_UNAVAILABLE: ['A service could not answer the request', 'Check the service and retry.'],
   BROWSER_ERROR: ['An error occurred in the browser', 'Check the related page and recent website changes.'],
+  BROWSER_HTTP_ERROR: ['A website request returned an error', 'Check the request destination and HTTP status.'],
   RESOURCE_LOAD_FAILED: ['Part of the page could not load', 'Check that the image, script or stylesheet is available.'],
   SIGN_IN_FAILED: ['The sign-in details were not accepted', 'Check the sign-in flow and try again.'],
   UNKNOWN: ['Failed, cause could not be determined', 'Look at the related events in this visit.'],

@@ -113,7 +113,7 @@ export default function HomeScreen({ navigation }) {
   }
 
   const openCategory = (slug) => {
-    navigation.navigate('Categories', { slug })
+    navigation.navigate('CategoryBrowse', { slug })
   }
 
   const loadLegacy = useCallback(async () => {

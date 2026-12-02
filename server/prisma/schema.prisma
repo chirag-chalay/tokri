@@ -383,6 +383,13 @@ model Setting {
   updatedAt                 DateTime @updatedAt
 }
 
+model AppDownloadSetting {
+  id                Int     @id
+  googlePlayUrl     String? @db.VarChar(2048)
+  appleAppStoreUrl  String? @db.VarChar(2048)
+  automaticRedirect Boolean @default(true)
+}
+
 model AppReleasePolicy {
   platform           String   @id
   enabled            Boolean  @default(false)
@@ -396,6 +403,13 @@ model AppReleasePolicy {
   maintenanceTitle   String?  @default("Tokriii is paused")
   maintenanceMessage String?  @db.Text
   updatedAt          DateTime @updatedAt
+}
+
+model WelcomeScreen {
+  channel   String   @id @db.VarChar(16)
+  imagePath String?
+  enabled   Boolean  @default(false)
+  updatedAt DateTime @updatedAt
 }
 
 model PasswordResetToken {
@@ -625,4 +639,58 @@ model HomeLayoutRevision {
 
   @@unique([layoutId, version])
   @@index([layoutId, createdAt])
+}
+
+model AppQrCampaign {
+  id                     Int       @id
+  enabled                Boolean   @default(false)
+  percentage             Int       @default(10)
+  attributionMinutes     Int       @default(1440)
+  minimumOrder           Decimal   @default(0) @db.Decimal(10, 2)
+  maximumDiscount        Decimal?  @db.Decimal(10, 2)
+  allowCouponStacking    Boolean   @default(false)
+  startsAt               DateTime?
+  endsAt                 DateTime?
+  historyBackfilledAt    DateTime?
+  updatedAt              DateTime  @updatedAt
+}
+
+model AppQrVisit {
+  id          String    @id @default(cuid())
+  tokenHash   String?   @unique @db.Char(64)
+  platform    String    @db.VarChar(12)
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime?
+  consumedAt  DateTime?
+  outcome     String?   @db.VarChar(40)
+  verifiedAt  DateTime?
+
+  @@index([outcome])
+  @@index([createdAt])
+}
+
+model AppQrIdentityHistory {
+  key         String    @id @db.Char(64)
+  firstSeenAt DateTime
+  source      String    @db.VarChar(32)
+}
+
+model AppQrBenefit {
+  id              String    @id @default(cuid())
+  customerId      String    @unique
+  phoneHash       String    @unique @db.Char(64)
+  acquisitionHash String    @unique @db.Char(64)
+  deviceKeyHash   String    @unique @db.Char(64)
+  visitId         String    @unique
+  createdAt       DateTime  @default(now())
+  orderId         String?   @unique
+  discount        Decimal?  @db.Decimal(10, 2)
+  redeemedAt      DateTime?
+}
+
+model AppQrChallenge {
+  customerId String   @id
+  hash       String   @unique @db.Char(64)
+  platform   String   @db.VarChar(12)
+  expiresAt  DateTime
 }

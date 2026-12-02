@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar'
 import { AppState, View } from 'react-native'
 import { useEffect } from 'react'
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { AuthProvider, useAuth } from './src/context/AuthContext'
 import { CartProvider } from './src/context/CartContext'
 import { AddressProvider } from './src/context/AddressContext'
@@ -41,7 +42,7 @@ function AppShell() {
     <View style={{ flex: 1, backgroundColor: colors.panel }}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <AppUpdateGate>
-        <RootNavigator />
+        {(welcomeReady) => <RootNavigator welcomeReady={welcomeReady} />}
       </AppUpdateGate>
     </View>
   )
@@ -49,18 +50,20 @@ function AppShell() {
 
 export default function App() {
   return (
-    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-      <ThemeProvider>
-        <AuthProvider>
-          <AnalyticsProvider>
-            <AddressProvider>
-              <CartProvider>
-                <AppShell />
-              </CartProvider>
-            </AddressProvider>
-          </AnalyticsProvider>
-        </AuthProvider>
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+        <ThemeProvider>
+          <AuthProvider>
+            <AnalyticsProvider>
+              <AddressProvider>
+                <CartProvider>
+                  <AppShell />
+                </CartProvider>
+              </AddressProvider>
+            </AnalyticsProvider>
+          </AuthProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   )
 }

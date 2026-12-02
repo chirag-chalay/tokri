@@ -1,5 +1,5 @@
 import { isLogReason } from '../../../shared/logReasons.js'
-import { isOptionalTelemetryRoute } from '../../../shared/monitoring.js'
+import { isBackgroundBrowserDiagnostic, isOptionalTelemetryRoute } from '../../../shared/monitoring.js'
 
 export const ACTIVITY_RETENTION_DAYS = 90
 export const ADMIN_RETENTION_DAYS = 365
@@ -27,7 +27,7 @@ export function logTab(row, category = row.category) {
 export function isCustomerActivity(row, category = row.category) {
   const source = logSource(row, category)
   if (['System', 'Server API', 'Backoffice', 'Payment provider'].includes(source)) return false
-  return row.event !== 'request.timing' && !isOptionalTelemetryRoute(row.route)
+  return row.event !== 'request.timing' && !isOptionalTelemetryRoute(row.route) && !isBackgroundBrowserDiagnostic(row)
 }
 
 export function customerActivityChannel(row, category) {
@@ -83,9 +83,11 @@ export function recordedReason(row) {
 }
 
 export function countableActivity(row, category) {
-  return category !== 'debug' && !isOptionalTelemetryRoute(row.route) && !(row.event === 'checkout.request' && row.requestId && Number(row.httpStatus) >= 400)
+  return category !== 'debug' && !isOptionalTelemetryRoute(row.route) && !isBackgroundBrowserDiagnostic(row) &&
+    !(row.event === 'checkout.request' && row.requestId && Number(row.httpStatus) >= 400)
 }
 
 export function activityKey(row) {
+  if (row.browserDiagnostic && row.eventId) return row.eventId
   return row.relatedRequestId || row.requestId || row.eventId || row.clientEventId || row.timestamp + '/' + row.event
 }

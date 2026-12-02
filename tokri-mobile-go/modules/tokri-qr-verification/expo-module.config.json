@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["TokriQrVerificationModule"] },
+  "android": { "modules": ["expo.modules.tokriqr.TokriQrVerificationModule"] }
+}

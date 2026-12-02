@@ -1,7 +1,6 @@
 import { Router } from 'express'
 import websiteMonitoring from '../monitoring/website.js'
 import { prisma } from '../lib/prisma.js'
-import { getProductReviews } from '../services/productReviews.js'
 import { activeSocialLinks } from '../utils/socialLinks.js'
 import { formatPublicSettings } from '../utils/settings.js'
 import { formatCategory, formatProduct, formatPage, formatBlog, formatBlogSummary, toPublicAssetUrl } from '../utils/formatters.js'
@@ -17,11 +16,15 @@ import authRouter from './auth.js'
 import accountRouter from './account.js'
 import checkoutRouter from './checkout.js'
 import appRouter from './app.js'
+import appQrVerification from './appQrVerification.js'
 import partnerRouter from './partner.js'
 import trackingRouter from './tracking.js'
 import homeRouter from './home.js'
+import { publicWelcomeScreen } from '../services/welcomeScreens.js'
+import { getProductReviews } from '../services/productReviews.js'
 
 const router = Router()
+router.get('/welcome-screen', publicWelcomeScreen('website'))
 router.use('/monitoring', websiteMonitoring)
 
 router.use(['/products', '/categories', '/search', '/account/cart', '/app/bootstrap'], (_req, res, next) => {
@@ -50,6 +53,7 @@ router.get('/health', (_req, res) => {
 router.use('/auth', authRouter)
 router.use('/account', accountRouter)
 router.use('/checkout', checkoutRouter)
+router.use('/app/qr-verification', appQrVerification)
 router.use('/app', appRouter)
 router.use('/partner', partnerRouter)
 router.use('/tracking', trackingRouter)

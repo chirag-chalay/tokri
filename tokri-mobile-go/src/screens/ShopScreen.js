@@ -1,13 +1,15 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, FlatList, Platform, Pressable, Text, View } from 'react-native'
+import { ActivityIndicator, Animated, FlatList, Platform, Pressable, Text, View } from 'react-native'
+import { GestureDetector, useNativeGesture, usePanGesture } from 'react-native-gesture-handler'
 import RemoteImage from '../components/RemoteImage'
-import { useRoute } from '@react-navigation/native'
 import ProductCard from '../components/ProductCard'
 import LoadingView from '../components/LoadingView'
 import AppHeader from '../components/AppHeader'
 import { useTheme, useThemedStyles } from '../context/ThemeContext'
 import { fetchJson, normalizeCategory, normalizeProduct } from '../lib/api'
 import { getAnalyticsConsentId, trackCommerce } from '../lib/analytics'
+import useCatalogPullBack from '../components/useCatalogPullBack'
+import { crossedSwipeThreshold } from '../lib/catalogBrowsing'
 
 const PAGE_SIZE = 24
 const RAIL_WIDTH = 82
@@ -40,24 +42,40 @@ function flattenSections(sections) {
   return rows
 }
 
-const FeedRow = memo(function FeedRow({ left, right, onPress, wrapStyle, rowStyle }) {
+const FeedRow = memo(function FeedRow({ left, right, categorySlug, onPress, wrapStyle, rowStyle }) {
+  const open = (slug) => onPress(slug, categorySlug)
   return (
     <View style={rowStyle}>
       <View style={wrapStyle}>
-        <ProductCard product={left} onPress={onPress} compact />
+        <ProductCard product={left} onPress={open} compact />
       </View>
       <View style={wrapStyle}>
-        {right ? <ProductCard product={right} onPress={onPress} compact /> : null}
+        {right ? <ProductCard product={right} onPress={open} compact /> : null}
       </View>
     </View>
   )
 })
 
-export default function ShopScreen({ navigation }) {
+export default function ShopScreen({ navigation, route }) {
   const { colors } = useTheme()
   const styles = useThemedStyles(createStyles)
-  const route = useRoute()
   const requestedSlug = route.params?.slug || ''
+  const scrollGesture = useNativeGesture({})
+  const { gesture: pullBack, translation, scrollOffset } = useCatalogPullBack(navigation, scrollGesture)
+  const goBack = () => {
+    if (navigation.isFocused() && navigation.canGoBack()) navigation.goBack()
+  }
+  const tabBack = usePanGesture({
+    runOnJS: true,
+    enabled: Platform.OS === 'ios' && route.name === 'Categories',
+    hitSlop: { left: 0, width: 24 },
+    activeOffsetX: 18,
+    failOffsetY: [-14, 14],
+    maxPointers: 1,
+    onDeactivate: ({ canceled, translationX, velocityX }) => {
+      if (!canceled && crossedSwipeThreshold(translationX, velocityX)) goBack()
+    },
+  })
 
   const listRef = useRef(null)
   const railRef = useRef(null)
@@ -138,6 +156,7 @@ export default function ShopScreen({ navigation }) {
       prependingRef.current = false
       setLoadingFeed(true)
       setSections([])
+      scrollOffset.current = 0
       listRef.current?.scrollToOffset({ offset: 0, animated: false })
 
       try {
@@ -172,7 +191,7 @@ export default function ShopScreen({ navigation }) {
         if (token === feedToken.current) setLoadingFeed(false)
       }
     },
-    [fetchCategoryPage],
+    [fetchCategoryPage, scrollOffset],
   )
 
   useEffect(() => {
@@ -382,8 +401,8 @@ export default function ShopScreen({ navigation }) {
     startFeedAt(slug)
   }
 
-  const openProduct = useCallback((slug, origin) => {
-    navigation.navigate('Product', { slug, origin })
+  const openProduct = useCallback((slug, sourceCategory) => {
+    navigation.navigate('Product', { slug, sourceCategory })
   }, [navigation])
 
   const renderProduct = useCallback(
@@ -391,6 +410,7 @@ export default function ShopScreen({ navigation }) {
       <FeedRow
         left={item.left}
         right={item.right}
+        categorySlug={item.categorySlug}
         onPress={openProduct}
         wrapStyle={styles.cardWrap}
         rowStyle={styles.productRow}
@@ -399,82 +419,89 @@ export default function ShopScreen({ navigation }) {
     [openProduct, styles.cardWrap, styles.productRow],
   )
 
-  if (loadingCats) return <LoadingView />
-
   return (
-    <View style={styles.screen}>
-      <AppHeader navigation={navigation} />
-      <View style={styles.box}>
-        <View style={styles.rail}>
-          <FlatList
-            ref={railRef}
-            data={categories}
-            extraData={activeSlug}
-            keyExtractor={(item) => item.slug}
-            showsVerticalScrollIndicator={false}
-            onScrollToIndexFailed={({ index }) => {
-              railRef.current?.scrollToOffset({ offset: Math.max(0, index * 78 - 40), animated: true })
-            }}
-            renderItem={({ item }) => {
-              const active = item.slug === activeSlug
-              return (
-                <Pressable style={[styles.railItem, active && styles.railActive]} onPress={() => selectCategory(item.slug)}>
-                  {active ? <View style={styles.railBar} /> : null}
-                  <View style={[styles.railImageWrap, active && styles.railImageActive]}>
-                    <RemoteImage uri={item.image} style={styles.railImage} />
-                  </View>
-                  <Text style={[styles.railLabel, active && styles.railLabelActive]} numberOfLines={2}>
-                    {item.label}
-                  </Text>
-                </Pressable>
-              )
-            }}
-          />
-        </View>
-
-        <View style={styles.products}>
-          {loadingFeed && !feed.length ? (
-            <View style={styles.center}>
-              <ActivityIndicator color={colors.brand} />
-            </View>
-          ) : (
+    <GestureDetector gesture={tabBack}>
+      <Animated.View collapsable={false} style={[styles.screen, { transform: [{ translateY: translation }] }]}>
+        <AppHeader navigation={navigation} onBack={navigation.canGoBack() ? goBack : undefined} />
+        {loadingCats ? <LoadingView /> : <View style={styles.box}>
+          <View style={styles.rail}>
             <FlatList
-              ref={listRef}
-              data={feed}
-              keyExtractor={(item) => item.listKey}
-              windowSize={6}
-              maxToRenderPerBatch={4}
-              updateCellsBatchingPeriod={50}
-              initialNumToRender={6}
-              removeClippedSubviews
-              contentContainerStyle={styles.productList}
-              onEndReached={loadNext}
-              onEndReachedThreshold={0.45}
-              onViewableItemsChanged={onViewableItemsChanged}
-              viewabilityConfig={viewabilityConfig}
-              maintainVisibleContentPosition={
-                Platform.OS === 'ios' ? { minIndexForVisible: 1 } : undefined
-              }
-              onScroll={(event) => {
-                const y = event.nativeEvent.contentOffset.y
-                if (!canLoadPrevRef.current && y > 40) canLoadPrevRef.current = true
-                if (canLoadPrevRef.current && y < 56) loadPrev()
-              }}
-              scrollEventThrottle={16}
+              ref={railRef}
+              data={categories}
+              extraData={activeSlug}
+              keyExtractor={(item) => item.slug}
+              showsVerticalScrollIndicator={false}
               onScrollToIndexFailed={({ index }) => {
-                listRef.current?.scrollToOffset({ offset: Math.max(0, index * 220), animated: true })
+                railRef.current?.scrollToOffset({ offset: Math.max(0, index * 78 - 40), animated: true })
               }}
-              ListEmptyComponent={<Text style={styles.empty}>No products yet in this category.</Text>}
-              ListHeaderComponent={
-                prepending ? <ActivityIndicator color={colors.brand} style={{ marginVertical: 8 }} /> : null
-              }
-              ListFooterComponent={appending ? <ActivityIndicator color={colors.brand} style={{ margin: 12 }} /> : null}
-              renderItem={renderProduct}
+              renderItem={({ item }) => {
+                const active = item.slug === activeSlug
+                return (
+                  <Pressable style={[styles.railItem, active && styles.railActive]} onPress={() => selectCategory(item.slug)}>
+                    {active ? <View style={styles.railBar} /> : null}
+                    <View style={[styles.railImageWrap, active && styles.railImageActive]}>
+                      <RemoteImage uri={item.image} style={styles.railImage} />
+                    </View>
+                    <Text style={[styles.railLabel, active && styles.railLabelActive]} numberOfLines={2}>
+                      {item.label}
+                    </Text>
+                  </Pressable>
+                )
+              }}
             />
-          )}
-        </View>
-      </View>
-    </View>
+          </View>
+
+          <GestureDetector gesture={pullBack}>
+            <View style={styles.products} collapsable={false}>
+              {loadingFeed && !feed.length ? (
+                <View style={styles.center}>
+                  <ActivityIndicator color={colors.brand} />
+                </View>
+              ) : (
+                <GestureDetector gesture={scrollGesture}>
+                  <FlatList
+                    ref={listRef}
+                    data={feed}
+                    keyExtractor={(item) => item.listKey}
+                    windowSize={6}
+                    maxToRenderPerBatch={4}
+                    updateCellsBatchingPeriod={50}
+                    initialNumToRender={6}
+                    removeClippedSubviews
+                    bounces={false}
+                    overScrollMode="never"
+                    contentContainerStyle={styles.productList}
+                    onEndReached={loadNext}
+                    onEndReachedThreshold={0.45}
+                    onViewableItemsChanged={onViewableItemsChanged}
+                    viewabilityConfig={viewabilityConfig}
+                    maintainVisibleContentPosition={
+                      Platform.OS === 'ios' ? { minIndexForVisible: 1 } : undefined
+                    }
+                    onScroll={(event) => {
+                      const y = event.nativeEvent.contentOffset.y
+                      scrollOffset.current = y
+                      if (!canLoadPrevRef.current && y > 40) canLoadPrevRef.current = true
+                      if (canLoadPrevRef.current && y < 56) loadPrev()
+                    }}
+                    scrollEventThrottle={16}
+                    onScrollToIndexFailed={({ index }) => {
+                      listRef.current?.scrollToOffset({ offset: Math.max(0, index * 220), animated: true })
+                    }}
+                    ListEmptyComponent={<Text style={styles.empty}>No products yet in this category.</Text>}
+                    ListHeaderComponent={
+                      prepending ? <ActivityIndicator color={colors.brand} style={{ marginVertical: 8 }} /> : null
+                    }
+                    ListFooterComponent={appending ? <ActivityIndicator color={colors.brand} style={{ margin: 12 }} /> : null}
+                    renderItem={renderProduct}
+                  />
+                </GestureDetector>
+              )}
+            </View>
+          </GestureDetector>
+        </View>}
+      </Animated.View>
+    </GestureDetector>
   )
 }
 

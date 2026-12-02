@@ -159,7 +159,12 @@ test('tab retention preserves older audit activity, expires customer logs and co
     await save('website', 1, row(1, 'website.navigation'))
     await save('api', 1, row(1, 'request.completed', { platform: 'android' }))
     await save('error', 1, row(1, 'operation.failed', { platform: 'ios' }))
-    await fs.writeFile(path.join(dir, 'website-frontend-errors.jsonl'), JSON.stringify({ receivedAt: time(1).toISOString() }) + '\n')
+    const browserReports = [
+      { kind: 'javascript', message: 'Uncaught TypeError: Homepage render failed' },
+      { kind: 'http', message: 'Fetch HTTP 0', status: 0, source: 'https://www.google-analytics.com/g/collect' },
+    ]
+    await fs.writeFile(path.join(dir, 'website-frontend-errors.jsonl'), browserReports.map(report =>
+      JSON.stringify({ receivedAt: time(1).toISOString(), page: 'https://tokriii.com/', ...report }) + '\n').join(''))
     await call('flush')
     await assert.rejects(fs.stat(path.join(dir, 'api-' + istDate(time(120)) + '.log')))
     await assert.rejects(fs.stat(path.join(dir, 'audit-' + istDate(time(366)) + '.log')))
@@ -167,7 +172,11 @@ test('tab retention preserves older audit activity, expires customer logs and co
     assert.deepEqual((await read('admin')).rows.map(entry => entry.event), ['admin.login'])
     assert.deepEqual((await read('app')).rows.map(entry => entry.platform), ['android'])
     assert.deepEqual((await read('website')).rows.map(entry => entry.event), ['website.navigation'])
-    assert.deepEqual((await read('errors')).rows.map(entry => entry.platform).sort(), ['ios', 'website'])
+    assert.deepEqual((await read('errors')).rows.map(entry => entry.platform).sort(), ['ios', 'website', 'website'])
+    const onlyFailures = await call('read', { business: true, tab: 'errors', status: 'Failed', from: istDate(time(2)) })
+    assert.deepEqual(onlyFailures.rows.map(entry => entry.platform).sort(), ['ios', 'website'])
+    const diagnostics = await call('read', { business: true, tab: 'errors', status: 'Warning', from: istDate(time(2)) })
+    assert.equal(diagnostics.rows[0].browserDiagnostic.signal, 'analytics')
   } finally { await worker.terminate(); await fs.rm(dir, { recursive: true, force: true }) }
 })
 test('customer insights count sessions, known reasons and non-duplicated hourly failures', async () => {
@@ -211,7 +220,7 @@ test('website and app sessions group by ID, keep verified identity, and preserve
   const clock = Date.now()
   const make = (minutes, extra) => ({ timestamp: new Date(clock - minutes * 60000).toISOString(), status: 200, ip: '203.0.113.5', ...extra })
   const website = { sessionId, platform: 'website', logSource: 'Website' }
-  const mobile = { platform: 'android', logSource: 'Android app', route: '/api/v1/account/cart' }
+  const mobile = { platform: 'android', logSource: 'Android app', method: 'PUT', route: '/api/v1/account/cart' }
   const worker = new Worker(new URL('../src/monitoring/worker.js', import.meta.url), {
     workerData: { directory: dir, readerOnly: true, retentionDays: 90 },
   })
@@ -227,7 +236,7 @@ test('website and app sessions group by ID, keep verified identity, and preserve
       make(8, { ...website, event: 'request.completed', route: '/api/v1/products', visitorKind: 'guest' }),
       make(7, { ...website, event: 'request.completed', route: '/api/v1/geo/pincode', visitorKind: 'guest', enteredPincode: '110001', pincodeServiceable: true }),
       make(6, { ...website, event: 'customer.login', visitorKind: 'customer', verifiedCustomerId: 'customer-verified', ip: '203.0.113.8' }),
-      make(5, { ...website, event: 'request.completed', route: '/api/v1/account/cart', cartItemCount: 4, ip: undefined }),
+      make(5, { ...website, event: 'request.completed', method: 'PUT', route: '/api/v1/account/cart', cartItemCount: 4, ip: undefined }),
       make(4, { ...mobile, event: 'request.completed' }),
       make(3, { ...mobile, event: 'request.completed' }),
     ].map(row => JSON.stringify(row) + '\n').join(''))

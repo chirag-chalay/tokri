@@ -17,6 +17,7 @@ import {
   PERMISSION_KEYS,
 } from './permissions.js'
 import { socialLinksHandler } from './social-links.js'
+import { appDownloadQrHandler, downloadAppQrPoster } from './app-download-qr.js'
 import { getSettingResource, ensureSettingsRecord } from './settings.js'
 import { prepareProductPayload, afterProductForm } from './product-handlers.js'
 import { prepareCouponPayload } from './coupon-handlers.js'
@@ -48,6 +49,7 @@ import { prepareAppReleasePayload } from './app-release-handlers.js'
 import { buildCatalogRoutes } from './catalogRoutes.js'
 import { buildOrderRoutes } from './orderRoutes.js'
 import { buildHomeBuilderRoutes } from './homeBuilderRoutes.js'
+import { buildWelcomeScreenRoutes } from './welcomeScreenRoutes.js'
 import { adminLocale } from './locale.js'
 import { INDIA_STATES } from '../data/indiaStates.js'
 import { buildDashboardAnalytics } from '../services/dashboardAnalytics.js'
@@ -152,7 +154,10 @@ export async function buildAdminRouter({ watch = env.nodeEnv !== 'production' } 
         component: Components.HomeBuilder,
         isAccessible: canManage('manageContent'),
       },
+      welcomeScreenApp: { label: 'Welcome Screen App', icon: 'Smartphone', component: Components.WelcomeScreen, isAccessible: canManage('manageContent') },
+      websiteScreenPopup: { label: 'Website Screen Popup', icon: 'Image', component: Components.WelcomeScreen, isAccessible: canManage('manageContent') },
       socialMediaLinks: { label: 'Social Media Links', icon: 'Link', component: Components.SocialLinks, handler: socialLinksHandler },
+      appDownloadQr: { label: 'App Download QR', icon: 'Smartphone', component: Components.AppDownloadQr, handler: appDownloadQrHandler },
       reports: { label: 'Reports', icon: 'BarChart2', component: Components.Reports, handler: reportsHandler },
       logs: { label: 'Logs & Monitoring', icon: 'Activity', component: Components.Monitoring, handler: monitoringHandler },
     },
@@ -1308,9 +1313,11 @@ export async function buildAdminRouter({ watch = env.nodeEnv !== 'production' } 
     },
   )
 
+  adminRouter.get('/app-download-poster/:exportName', downloadAppQrPoster)
   adminRouter.use('/catalog', buildCatalogRoutes())
   adminRouter.use('/orders', buildOrderRoutes())
   adminRouter.use('/home-builder', buildHomeBuilderRoutes())
+  adminRouter.use('/welcome-screens', buildWelcomeScreenRoutes())
 
   return { admin, adminRouter }
 }

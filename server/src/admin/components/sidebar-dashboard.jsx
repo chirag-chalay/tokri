@@ -17,8 +17,8 @@ const CHILD_ORDER = {
   'Sales & orders': ['Orders', 'Coupons'],
   'Customer management': ['Customers', 'Users', 'Team'],
   'Delivery management': ['Delivery Partners', 'Serviceable Pincodes'],
-  'Website & content': ['Home Builder', 'Page', 'Blog Post', 'Social Media Links'],
-  Configuration: ['Settings', 'App Release Policy', 'Reports', 'Logs'],
+  'Website & content': ['Home Builder', 'Welcome Screen App', 'Website Screen Popup', 'Page', 'Blog Post', 'Social Media Links'],
+  Configuration: ['Settings', 'App Release Policy', 'App Download QR', 'Reports', 'Logs'],
 }
 
 const RESOURCE_LABELS = {
@@ -30,7 +30,10 @@ const RESOURCE_LABELS = {
 
 const PAGE_PLACEMENTS = {
   homeBuilder: { group: 'Website & content', label: 'Home Builder', icon: 'Home' },
+  welcomeScreenApp: { group: 'Website & content', label: 'Welcome Screen App', icon: 'Smartphone' },
+  websiteScreenPopup: { group: 'Website & content', label: 'Website Screen Popup', icon: 'Image' },
   socialMediaLinks: { group: 'Website & content', label: 'Social Media Links', icon: 'Link' },
+  appDownloadQr: { group: 'Configuration', label: 'App Download QR', icon: 'Smartphone' },
   reports: { group: 'Configuration', label: 'Reports', icon: 'BarChart2' },
   logs: { group: 'Configuration', label: 'Logs', icon: 'Activity' },
 }
@@ -66,6 +69,7 @@ function sortChildren(groupName, elements) {
 export default function SidebarResourceSection(props) {
   const resources = props.resources || []
   const pages = useSelector((state) => state.pages || [])
+  const admin = useSelector((state) => state.session)
   const location = useLocation()
   const navigate = useNavigate()
   const root = adminRoot(location.pathname)
@@ -123,6 +127,8 @@ export default function SidebarResourceSection(props) {
     }
 
     for (const page of pages) {
+      if (page.name === 'appDownloadQr' && !['admin', 'super_admin'].includes(admin?.role) && !admin?.permissions?.manageSettings) continue
+      if (['welcomeScreenApp', 'websiteScreenPopup'].includes(page.name) && !['admin', 'super_admin'].includes(admin?.role) && !admin?.permissions?.manageContent) continue
       const placement = PAGE_PLACEMENTS[page.name]
       if (!placement) continue
       const href = `${root}/pages/${page.name}`
@@ -158,7 +164,7 @@ export default function SidebarResourceSection(props) {
       ordered.push(leftover)
     }
     return ordered
-  }, [resources, pages, location.pathname, navigate, root, openGroups])
+  }, [resources, pages, admin, location.pathname, navigate, root, openGroups])
 
   return (
     <>

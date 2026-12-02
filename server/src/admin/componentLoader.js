@@ -14,6 +14,7 @@ export const Components = {
   SocialLinks: componentLoader.add('SocialLinks', './components/social-links.jsx'),
   SettingsEdit: componentLoader.add('SettingsEdit', './components/settings-edit.jsx'),
   AppReleaseEdit: componentLoader.add('AppReleaseEdit', './components/app-release-edit.jsx'),
+  AppDownloadQr: componentLoader.add('AppDownloadQr', './components/app-download-qr.jsx'),
   CouponEdit: componentLoader.add('CouponEdit', './components/coupon-edit.jsx'),
   OrderDetail: componentLoader.add('OrderDetail', './components/order-detail.jsx'),
   ChangePassword: componentLoader.add('ChangePassword', './components/change-password.jsx'),
@@ -29,6 +30,7 @@ export const Components = {
   RazorpayPaymentId: componentLoader.add('RazorpayPaymentId', './components/razorpay-payment-id.jsx'),
   OrderListBadge: componentLoader.add('OrderListBadge', './components/order-list-badges.jsx'),
   HomeBuilder: componentLoader.add('HomeBuilder', './components/home-builder/HomeBuilder.jsx'),
+  WelcomeScreen: componentLoader.add('WelcomeScreen', './components/welcome-screen.jsx'),
 }
 
 componentLoader.override('Login', './components/login.jsx')

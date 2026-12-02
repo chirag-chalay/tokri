@@ -6,12 +6,13 @@ import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { presentLog } from '../admin/monitoring-presentation.js'
-import { isMonitoringRequest, readableStatus } from '../../../shared/monitoring.js'
+import { isMonitoringRequest, readableStatus, safePage } from '../../../shared/monitoring.js'
 import { ADMIN_RETENTION_DAYS, DAY_MS, activityKey, countableActivity, customerActivityChannel, isCheckout, isCustomerActivity, logSource, logTab, recordedReason } from './log-policy.js'
 import { addSessionEvent, belongsToSessionTab, carryTimelineDelivery, finishSession, isBackgroundCall } from './session-view.js'
 import { createLogInsights, createWebsiteSalesFunnel } from './log-insights.js'
 import { reportFact, reportRecordLimit, uniqueReportFacts } from './report-facts.js'
 import { categories, sanitize, istDate } from './sanitize.js'
+import { classifyBrowserEvent } from './browser-diagnostics.js'
 
 const { directory, maxBytes, retentionDays, readerOnly, preserveRetention, frontendErrorDirectory } = workerData
 const filePattern = /^(admin-)?(website|api|access|error|audit|debug|payment|account)-(\d{4}-\d{2}-\d{2})\.log$/
@@ -247,10 +248,20 @@ async function legacyErrors(start, end) {
       if (!row || row.activityLogged) continue
       const time = Date.parse(row.receivedAt)
       if (!Number.isFinite(time) || time < start || time > end) continue
+      let page
+      let origin
+      try {
+        const url = new URL(row.page)
+        origin = url.origin
+        page = safePage(url.pathname)
+      } catch {}
+      const { diagnostic, reasonCode, status } = classifyBrowserEvent(row, origin)
+      if (!diagnostic) continue
       const date = istDate(new Date(time))
       if (!byDay.has(date)) byDay.set(date, [])
       byDay.get(date).push({ timestamp: new Date(time).toISOString(), category: 'error', event: 'frontend.error',
-        platform: 'website', logSource: 'Website', reasonCode: row.kind === 'resource' ? 'RESOURCE_LOAD_FAILED' : row.kind === 'network' ? 'NETWORK_ERROR' : 'BROWSER_ERROR', status: 'failure', file: 'legacy-frontend-errors' })
+        platform: 'website', logSource: 'Website', reasonCode, status, browserDiagnostic: diagnostic, httpStatus: row.status,
+        page: page?.pageLabel, pagePath: page?.pagePath, file: 'legacy-frontend-errors' })
     }
   }
   return byDay
@@ -337,7 +348,7 @@ async function read(query) {
     && (!query.business || (f.date >= istDate(new Date(Math.max(start, retentionCutoff))) && (f.date <= istDate(new Date(end)) || f.date === istDate())))).reverse()
   const journey = query.journey === true && Boolean(query.visitSession)
   const legacy = query.tab === 'errors' && !query.checkoutOnly && !query.visitSession && !query.phoneHash && !query.maskedCustomerIds && !query.pin && !query.coverage &&
-    (!query.status || query.status === 'Failed') &&
+    (!query.status || ['Failed', 'Warning'].includes(query.status)) &&
     (!query.source || query.source === 'Website') && (!query.device || query.device === 'website') ?
     await legacyErrors(Math.max(start, retentionCutoff), end) : new Map()
   const perPage = query.export === 'csv' ? 5000 : Number(query.perPage) === 100 ? 100 : 50
@@ -412,8 +423,11 @@ async function read(query) {
   // plus the requested page; do not load daily files or earlier pages into RAM.
   async function* matchingLegacy(rows) {
     for (const row of rows.sort((a, b) => b.timestamp.localeCompare(a.timestamp))) {
+      if (query.customerOnly && !isCustomerActivity(row)) continue
+      const outcome = readableStatus(row)
+      if (query.status && outcome !== query.status) continue
       if (query.reason && query.reason !== row.reasonCode) continue
-      failures.set(activityKey(row), { reason: row.reasonCode })
+      if (outcome === 'Failed' && countableActivity(row)) failures.set(activityKey(row), { reason: recordedReason(row) })
       yield row
     }
   }

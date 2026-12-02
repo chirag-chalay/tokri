@@ -18,6 +18,7 @@ import { useTheme, useThemedStyles } from '../context/ThemeContext'
 import { fetchJson, formatPrice, normalizeProduct, resolveAssetUrl } from '../lib/api'
 import { listenForSearch } from '../lib/voiceSearch'
 import { trackSearch } from '../lib/analytics'
+import { productSlugs } from '../lib/catalogBrowsing'
 
 const RECENT_KEY = 'tokri_recent_searches'
 const MIN_CHARS = 2
@@ -43,8 +44,8 @@ export default function SearchScreen({ navigation, route }) {
   const requestId = useRef(0)
   const debounceRef = useRef(null)
 
-  const openProduct = (slug, origin) => {
-    navigation.navigate('Product', { slug, origin })
+  const openProduct = (slug, results) => {
+    navigation.navigate('Product', { slug, browseSlugs: productSlugs(results) })
   }
 
   const remember = async (term, image) => {
@@ -229,7 +230,7 @@ export default function SearchScreen({ navigation, route }) {
                 <Pressable
                   key={`s-${item.slug}`}
                   style={styles.suggestRow}
-                  onPress={() => openProduct(item.slug)}
+                  onPress={() => openProduct(item.slug, suggestions)}
                 >
                   <RemoteImage uri={resolveAssetUrl(item.image) || item.image} style={styles.suggestImage} />
                   <View style={styles.suggestCopy}>
@@ -256,7 +257,7 @@ export default function SearchScreen({ navigation, route }) {
             <View style={styles.grid}>
               {products.map((item) => (
                 <View key={item.slug} style={styles.cardWrap}>
-                  <ProductCard product={item} onPress={openProduct} listId="search_results" />
+                  <ProductCard product={item} onPress={(slug) => openProduct(slug, products)} listId="search_results" />
                 </View>
               ))}
             </View>
@@ -277,7 +278,7 @@ function ProductRow({ title, products, onProduct }) {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.picks}>
         {products.map((item) => (
           <View key={item.slug} style={styles.pickCard}>
-            <ProductCard product={item} compact onPress={onProduct} listId="search_recommendations" />
+            <ProductCard product={item} compact onPress={(slug) => onProduct(slug, products)} listId="search_recommendations" />
           </View>
         ))}
       </ScrollView>

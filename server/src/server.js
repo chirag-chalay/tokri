@@ -25,6 +25,7 @@ import { prisma } from './lib/prisma.js'
 import { recoverPendingOnlinePayments } from './services/checkout.js'
 import { expireCheckoutReservations } from './services/checkoutInventory.js'
 import { createFrontendErrorsRouter } from './routes/frontendErrors.js'
+import { buildAppDownloadRouter } from './routes/appDownload.js'
 
 if (!process.env.DATABASE_URL) {
   throw new Error(
@@ -106,6 +107,7 @@ app.use(
 )
 
 app.use('/uploads', express.static(uploadsPath))
+app.use('/app', buildAppDownloadRouter())
 // Dedicated first-party browser diagnostics, before the general API body parser.
 app.use('/api/v1/frontend-errors', createFrontendErrorsRouter({ allowedOrigins: env.corsOrigins }))
 

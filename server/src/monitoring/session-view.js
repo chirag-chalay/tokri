@@ -1,9 +1,9 @@
 import { isIP } from 'node:net'
-import { isOptionalTelemetryRoute, readableStatus } from '../../../shared/monitoring.js'
+import { isBackgroundBrowserDiagnostic, isOptionalTelemetryRoute, readableStatus } from '../../../shared/monitoring.js'
 import { isConfirmedCheckout, logSource, reachedCheckout } from './log-policy.js'
 
 export function isBackgroundCall(row) {
-  if (isOptionalTelemetryRoute(row.route)) return true
+  if (isOptionalTelemetryRoute(row.route) || isBackgroundBrowserDiagnostic(row)) return true
   if (readableStatus(row) === 'Failed') return false
   if (['request.timing', 'website.page.ready'].includes(row.event) || row.quoteRefresh === true) return true
   if (row.method && row.method !== 'GET') return false

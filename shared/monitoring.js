@@ -25,7 +25,8 @@ export function safeEndpoint(value) {
   if (typeof value !== 'string') return undefined
   const path = value.split(/[?#]/)[0]
   if (!path.startsWith('/api/v1/') || /^\/api\/v1\/monitoring(?:\/|$)/.test(path)) return undefined
-  if (path === '/api/v1/frontend-errors' || /^\/api\/v1\/tracking\/(?:config|events|revoke|revoke-session)$/.test(path)) return path
+  if (['/api/v1/frontend-errors', '/api/v1/home', '/api/v1/settings/social-links'].includes(path) ||
+      /^\/api\/v1\/tracking\/(?:config|events|revoke|revoke-session)$/.test(path)) return path
   if (path.startsWith('/api/v1/tracking/purchase/')) return '/api/v1/tracking/purchase/[record]'
   const parts = path.slice(8).split('/').filter(Boolean)
   const resources = new Set(['auth', 'account', 'checkout', 'products', 'categories', 'settings', 'app', 'geo', 'health', 'webhooks', 'partner', 'pages', 'blog'])
@@ -41,7 +42,16 @@ export function isOptionalTelemetryRoute(route) {
   return typeof route === 'string' && (route === '/api/v1/frontend-errors' || route.startsWith('/api/v1/tracking/'))
 }
 
+export function isBackgroundBrowserDiagnostic(row) {
+  if (row.event !== 'frontend.error') return false
+  const signal = row.browserDiagnostic?.signal
+  if (signal) return ['analytics', 'opaque', 'console', 'unverified'].includes(signal)
+  // Earlier entries have no request destination or diagnostic type.
+  return Number.isInteger(row.httpStatus) && (row.httpStatus === 0 || row.httpStatus >= 400)
+}
+
 export function readableStatus(row) {
+  if (isBackgroundBrowserDiagnostic(row)) return 'Warning'
   const status = String(row.status ?? '').toLowerCase()
   if (row.outcome === 'unmatched') return 'Warning'
   if (['failed', 'failure', 'error', 'cancelled', 'canceled'].includes(status) || Number(status) >= 400 || row.category === 'error' && !['skipped', 'ignored'].includes(status)) return 'Failed'

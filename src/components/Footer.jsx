@@ -99,15 +99,14 @@ const Footer = () => {
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand */}
           <div className="lg:col-span-1">
-            <Link to="/" className="mb-5 block">
+            <Link to="/" className="mb-4 block">
               <img
                 src={tokriLogo}
                 alt="tokriii - Selling Premium / Exotic Fruits"
                 className="h-16 w-auto object-contain"
               />
             </Link>
-            <h3 className="text-lg font-bold text-white">TOKRIII</h3>
-            <p className="mt-1 text-sm font-medium text-brand">Premium Fruits for Discerning Tastes</p>
+            <p className="text-sm font-medium text-brand">Premium Fruits for Discerning Tastes</p>
             <p className="mt-4 text-sm leading-relaxed text-muted">
               Tokriii selling premium and exotic fruits — handpicked for quality, freshness, and flavour.
               From garden classics to rare tropical treasures, we bring the finest produce to your table.
@@ -124,17 +123,40 @@ const Footer = () => {
                   support@tokriii.com
                 </a>
               </li>
-              <li className="flex items-center gap-3">
-                <Phone size={16} className="shrink-0 text-brand" />
-                <a href="tel:9580280280" className="hover:text-white transition">
-                  9580280280
-                </a>
-                <span className="text-muted">/</span>
-                <a href="tel:9958697427" className="hover:text-white transition">
-                  9958697427
-                </a>
+              <li className="flex items-start gap-3">
+                <Phone size={16} className="mt-0.5 shrink-0 text-brand" />
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <a href="tel:9580280280" className="hover:text-white transition">
+                    9580280280
+                  </a>
+                  <span className="text-muted">/</span>
+                  <a href="tel:9958697427" className="hover:text-white transition">
+                    9958697427
+                  </a>
+                </span>
               </li>
             </ul>
+            {socialLinks.length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {socialLinks.map(({ platform, displayText, url }) => {
+                  const key = platform.toLowerCase()
+                  const icon = Object.hasOwn(socialIcons, key) ? socialIcons[key] : <Globe className="h-6 w-6 shrink-0" aria-hidden="true" />
+                  return (
+                    <a
+                      key={key}
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-panel-2 text-mint transition hover:border-brand hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
+                      aria-label={displayText}
+                      title={displayText}
+                    >
+                      {icon}
+                    </a>
+                  )
+                })}
+              </div>
+            )}
           </div>
 
           {/* Our Range */}
@@ -163,12 +185,12 @@ const Footer = () => {
           {/* Quick Links */}
           <div>
             <h4 className="mb-4 text-base font-semibold text-white">Quick Links</h4>
-            <ul className="space-y-2.5 text-sm text-muted">
+            <ul className="flex flex-col gap-2.5 text-sm text-muted">
               <li><Link to="/about" className="transition hover:text-white">About us</Link></li>
               <li><Link to="/blog" className="transition hover:text-white">Blog</Link></li>
               <li><Link to="/help-faqs" className="transition hover:text-white">Help & FAQs</Link></li>
               <li><Link to="/returns-policy" className="transition hover:text-white">Returns Policy</Link></li>
-              <li><CookieSettings /></li>
+              <li className="empty:hidden"><CookieSettings /></li>
               <li><Link to="/privacy-policy" className="transition hover:text-white">Privacy Policy</Link></li>
               <li><Link to="/terms-and-conditions" className="transition hover:text-white">Terms & Conditions</Link></li>
             </ul>
@@ -196,23 +218,6 @@ const Footer = () => {
                 <AppStoreIcon />
                 <span className="text-xs font-medium leading-tight">Get it on app store</span>
               </a>
-              {socialLinks.map(({ platform, displayText, url }) => {
-                const key = platform.toLowerCase()
-                const icon = Object.hasOwn(socialIcons, key) ? socialIcons[key] : <Globe className="h-6 w-6 shrink-0" aria-hidden="true" />
-                return (
-                  <a
-                    key={key}
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`${downloadButton} border-slate-200`}
-                    title={displayText}
-                  >
-                    {icon}
-                    <span className="truncate text-xs font-medium leading-tight">{displayText}</span>
-                  </a>
-                )
-              })}
             </div>
           </div>
         </div>

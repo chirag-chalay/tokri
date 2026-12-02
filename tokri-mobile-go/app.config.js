@@ -42,7 +42,7 @@ module.exports = {
   expo: {
     name: isStaging ? 'Tokriii Staging' : 'Tokriii',
     slug: 'tokriii',
-    version: '1.1.3',
+    version: '1.1.4',
     orientation: 'portrait',
     // App icon: website favicon mark (fruit "o") on brand green — used by iOS + Android legacy.
     icon: './assets/icon.png',
@@ -51,8 +51,11 @@ module.exports = {
     ios: {
       supportsTablet: true,
       ...(iosFirebase ? { googleServicesFile: iosFirebase } : {}),
-      buildNumber: '17',
+      buildNumber: '21',
       bundleIdentifier: isStaging ? 'com.tokriii.app.staging' : 'com.tokriii.app',
+      ...(process.env.APP_QR_APP_ATTEST_ENV === 'production' || (isStaging && process.env.APP_QR_APP_ATTEST_ENV === 'development')
+        ? { entitlements: { 'com.apple.developer.devicecheck.appattest-environment': process.env.APP_QR_APP_ATTEST_ENV } }
+        : {}),
       infoPlist: {
         NSLocationWhenInUseUsageDescription:
           'Tokriii uses your location to show where you are. Your saved delivery address is not changed unless you update it.',
@@ -73,7 +76,7 @@ module.exports = {
     android: {
       package: isStaging ? 'com.tokriii.app.staging' : 'com.tokriii.app',
       ...(androidFirebase ? { googleServicesFile: androidFirebase } : {}),
-      versionCode: 52,
+      versionCode: 56,
       ...(metaEnabled ? { permissions: ['com.google.android.gms.permission.AD_ID'] } : {}),
       usesCleartextTraffic: true,
       // Adaptive icon: transparent foreground mark + solid brand background (no stretch of favicon).

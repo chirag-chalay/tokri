@@ -48,6 +48,7 @@ const nextConfig = {
     // Public site port (5222) is Next; AdminJS + partner pages live on the API process.
     // Mirror the old Vite proxy so /tokri-backoffice keeps working without nginx changes.
     return [
+      { source: '/app/:path*', destination: `${apiTarget}/app/:path*` },
       { source: '/api/:path*', destination: `${apiTarget}/api/:path*` },
       { source: '/uploads/:path*', destination: `${apiTarget}/uploads/:path*` },
       { source: '/tokri-backoffice', destination: `${apiTarget}/tokri-backoffice` },

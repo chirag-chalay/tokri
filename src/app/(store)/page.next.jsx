@@ -93,6 +93,7 @@ export default async function HomePage(props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(organizationSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(localStoreSchema) }} />
       <Home
+        showWelcomePopup={!previewToken}
         initialData={{
           home,
           categories,
