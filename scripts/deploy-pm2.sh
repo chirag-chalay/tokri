@@ -6,7 +6,7 @@ usage() {
   cat <<'EOF'
 Usage: scripts/deploy-pm2.sh --check | --build-only | --deploy
 
-  --check       Check this host's paths and prerequisites.
+  --check       Validate the configured ports and probe running web services.
   --build-only  Install locked dependencies and build a private release from Git HEAD.
   --deploy      Build a release, switch the API and storefront,
                 and start either Telegram worker if it is offline or missing.
@@ -68,9 +68,10 @@ const { isIP } = require('node:net')
 const [backend, frontend] = process.argv.slice(2).map(file => parseEnv(readFileSync(file, 'utf8')))
 
 function port(value, key) {
-  value = Number(value)
-  if (!Number.isInteger(value) || value < 1 || value > 65535) throw Error(`${key} must be a valid port`)
-  return value
+  const digits = value?.trim() || ''
+  const number = Number(digits)
+  if (!/^\d+$/.test(digits) || number < 1 || number > 65535) throw Error(`${key} must be a decimal port from 1 to 65535`)
+  return number
 }
 
 function listenerUrl(host, port) {
@@ -136,12 +137,30 @@ node --check "$telegram_dir/worker.cjs"
 node --check "$telegram_dir/commands.cjs"
 printf 'Git commit %s\nBackend %s\nStorefront %s\nBackoffice API %s/api/v1\nBrowser API %s\nNext.js API upstream %s\nServer-rendered API origin %s\nTelegram %s\n' \
   "$commit" "$backend_url" "$frontend_url" "$public_api" "$browser_api" "$api_upstream" "$server_api_origin" "$telegram_dir"
+
+http_responds() {
+  curl -fsS --max-time 3 "$1" >/dev/null 2>&1
+}
+
 if [[ "$mode" == --check ]]; then
+  check_failed=0
   for name in tokri-server tokri-frontend tokri-order-alerts tokri-order-commands; do
     status=$(pm2_status "$name")
     printf '%s: %s\n' "$name" "$status"
+    [[ "$status" == online ]] || continue
+    case "$name" in
+      tokri-server) health_url="$backend_url/api/v1/health" ;;
+      tokri-frontend) health_url="$frontend_url/api/v1/health" ;;
+      *) continue ;;
+    esac
+    if http_responds "$health_url"; then
+      printf '  HTTP check passed at %s\n' "$health_url"
+    else
+      printf '  HTTP check failed at %s\n' "$health_url" >&2
+      check_failed=1
+    fi
   done
-  exit 0
+  exit "$check_failed"
 fi
 
 # Build away from the running releases. The checkout and its local changes are untouched.
@@ -208,7 +227,7 @@ pm2 jlist | node -e '
 wait_for_http() {
   local url=$1 attempt
   for ((attempt=1; attempt<=30; attempt++)); do
-    curl -fsS --max-time 3 "$url" >/dev/null 2>&1 && return 0
+    http_responds "$url" && return 0
     sleep 2
   done
   printf 'Health check failed: %s\n' "$url" >&2
