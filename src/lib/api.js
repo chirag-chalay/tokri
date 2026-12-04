@@ -10,6 +10,8 @@ function stripTrailingSlash(value) {
 function resolveApiBaseUrl() {
   if (typeof window !== 'undefined') {
     const { hostname, origin } = window.location
+    const configured = stripTrailingSlash(import.meta.env.TOKRIII_BROWSER_API_BASE_URL)
+    if (configured) return new URL(configured, origin).href
 
     if (hostname === 'www.tokriii.com' || hostname === 'tokriii.com') {
       return 'https://tokriii.com/api/v1'
