@@ -36,7 +36,7 @@ const AppStoreIcon = () => (
   </svg>
 )
 
-const Footer = () => {
+const Footer = ({ earlyDelivery }) => {
   const [socialLinks, setSocialLinks] = useState([])
 
   useEffect(() => {
@@ -59,7 +59,7 @@ const Footer = () => {
       <div className="border-b border-line bg-brand/10">
         <div className="container mx-auto px-6 py-3 text-center">
           <p className="text-sm font-semibold tracking-wide text-mint sm:text-base">
-            Morning Delivery
+            {earlyDelivery?.trim() || 'Get your Tokriii in Morning'}
           </p>
         </div>
       </div>

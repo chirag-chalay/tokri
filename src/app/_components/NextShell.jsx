@@ -16,7 +16,7 @@ import LoginPopup from '../../components/LoginPopup'
 import { installUploadFallback } from '../../lib/api'
 import { installAnalytics, trackPageView } from '../../lib/telemetry'
 
-function Chrome({ children, ready }) {
+function Chrome({ children, ready, earlyDelivery }) {
   const [showLogin, setShowLogin] = useState(false)
   const { totalCount } = useCart()
   const pathname = usePathname()
@@ -41,7 +41,7 @@ function Chrome({ children, ready }) {
     <div className={sticky ? 'pb-24 lg:pb-0' : ''}>
       {!hideChrome && <Header className={isCart ? 'hidden lg:block' : ''} onLoginClick={() => setShowLogin(true)} />}
       {children}
-      {!hideChrome && <div className={footerVisibility}><Footer /></div>}
+      {!hideChrome && <div className={footerVisibility}><Footer earlyDelivery={earlyDelivery} /></div>}
       {ready && <CartDrawer />}
       {sticky && <StickyCartBar />}
       {ready && <AddressPickerModal onDesktopLogin={() => setShowLogin(true)} />}
@@ -54,7 +54,7 @@ const subscribe = () => () => {}
 const clientSnapshot = () => true
 const serverSnapshot = () => false
 
-export default function NextShell({ children }) {
+export default function NextShell({ children, earlyDelivery }) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const search = searchParams.toString()
@@ -79,7 +79,7 @@ export default function NextShell({ children }) {
   return (
     <NextNavigation>
       <AuthProvider><AddressProvider><CartProvider>
-        <div className="min-h-screen bg-canvas"><Chrome ready={ready}>{children}</Chrome></div>
+        <div className="min-h-screen bg-canvas"><Chrome ready={ready} earlyDelivery={earlyDelivery}>{children}</Chrome></div>
       </CartProvider></AddressProvider></AuthProvider>
     </NextNavigation>
   )
