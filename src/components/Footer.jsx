@@ -59,7 +59,7 @@ const Footer = () => {
       <div className="border-b border-line bg-brand/10">
         <div className="container mx-auto px-6 py-3 text-center">
           <p className="text-sm font-semibold tracking-wide text-mint sm:text-base">
-            Get your Tokriii with Morning Delivery
+            Morning Delivery
           </p>
         </div>
       </div>
