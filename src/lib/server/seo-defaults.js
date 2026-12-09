@@ -58,7 +58,7 @@ export const CORE_PAGES_METADATA = {
   },
   'shipping-and-delivery-policy': {
     title: 'Shipping & Delivery Policy — Morning & Express Drops · Tokriii',
-    description: 'Check Tokriii shipping fees, free delivery thresholds, order cutoff times, morning delivery before 7:00 AM, and 90-minute express service across Delhi NCR.',
+    description: 'Check Tokriii shipping fees, free delivery thresholds, order cutoff times, morning delivery, and 90-minute express service across Delhi NCR.',
     h1: 'Shipping & Delivery Policy',
   },
   'cancellation-policy': {
@@ -116,7 +116,7 @@ export const CATEGORY_METADATA = {
   },
   'daily-fruits': {
     title: 'Daily Fruits Online — Essential Everyday Fresh Fruits · Tokriii',
-    description: 'Stock up on daily essential fruits for your family: bananas, seasonal apples, citrus, and sweet limes delivered before 7 AM every morning in Delhi NCR.',
+    description: 'Stock up on daily essential fruits for your family: bananas, seasonal apples, citrus, and sweet limes delivered every morning in Delhi NCR.',
     h1: 'Daily Fruits',
   },
   'fruit-hampers-combo-boxes': {
@@ -153,7 +153,7 @@ export const PRODUCT_SEO_DEFAULTS = {
   },
   'mix-fruit-pack': {
     title: 'Daily Mix Fruit Pack (5 Varieties, 1kg+) — Fresh Seasonal Box · Tokriii',
-    description: 'Get a curated daily mix fruit pack with 5 handpicked seasonal fruit varieties. Washed, graded, and delivered fresh to Delhi NCR households before 7 AM.',
+    description: 'Get a curated daily mix fruit pack with 5 handpicked seasonal fruit varieties. Washed, graded, and delivered fresh to Delhi NCR households in the morning.',
   },
   'pear-beauty-red': {
     title: 'Red Beauty Pear Online — Crisp & Juicy Imported Pears · Tokriii',
